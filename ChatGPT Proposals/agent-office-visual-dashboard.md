@@ -1,5 +1,7 @@
 # Proposal: Agent Office Visual Dashboard
 
+**Recommended model:** Claude Sonnet 5.5
+
 **Type:** Development proposal, based on an existing open-source project  
 **Status:** Awaiting Project Manager review and explicit CEO approval  
 **Primary goal:** Let the CEO observe the existing agent team through a lightweight visual interface instead of relying on terminal output.
