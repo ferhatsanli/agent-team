@@ -1,5 +1,7 @@
 # Proposal: Fault-Tolerant Task Execution
 
+**Recommended model:** Claude Sonnet 5.5
+
 **Type:** Development proposal, split into small implementation stages  
 **Status:** Awaiting Project Manager review and explicit CEO approval  
 **Primary goal:** Prevent task loss, duplicate execution, and unsafe retries when a Manager session or machine is interrupted.
