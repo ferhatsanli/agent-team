@@ -7,6 +7,12 @@
 **Target:** `ferhatsanli/agent-team`  
 **Primary goal:** Reduce unnecessary Manager conversation context without losing project state or interrupting the existing workflow.
 
+## Proposal origin and ownership
+
+The proposals in `ChatGPT Proposals/` were developed collaboratively by the CEO and ChatGPT through discussion. The CEO supplied the goals, context, preferences, and final direction; ChatGPT helped research, structure, challenge, and draft the technical proposals.
+
+These documents therefore represent CEO-sponsored work developed with AI assistance. They are not unilateral instructions from ChatGPT. The CEO retains ownership of priorities and final decisions, and the Project Manager must independently validate every technical claim against the repository, current tooling, and actual environment before acting.
+
 ## 1. Problem
 
 The Manager's current conversation can accumulate details from completed tasks. This consumes context that could be used for future work. The goal is to compact the current Manager session only after a task is fully accepted, while keeping durable project information outside the conversation.
