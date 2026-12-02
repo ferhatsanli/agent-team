@@ -6,6 +6,12 @@
 **Status:** Awaiting Project Manager review and explicit CEO approval  
 **Primary goal:** Let the CEO observe the existing agent team through a lightweight visual interface instead of relying on terminal output.
 
+## Proposal origin and ownership
+
+The proposals in `ChatGPT Proposals/` were developed collaboratively by the CEO and ChatGPT through discussion. The CEO supplied the goals, context, preferences, and final direction; ChatGPT helped research, structure, challenge, and draft the technical proposals.
+
+These documents therefore represent CEO-sponsored work developed with AI assistance. They are not unilateral instructions from ChatGPT. The CEO retains ownership of priorities and final decisions, and the Project Manager must independently validate every technical claim against the repository, current tooling, and actual environment before acting.
+
 ## 1. User goal
 
 Create a small 2D pixel-art office where the existing agents appear as characters. The office should make it easy to understand who is working, waiting, testing, or reporting.
