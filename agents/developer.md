@@ -34,7 +34,7 @@ Then commit (English message: what and why, ending with
 ## Report
 
 Write `.ai/reports/NNNN-developer-<round>.md` in the format of `~/.claude/agent-team/playbook/TEAM.md`,
-commit and push it with your work. Keep it under ~40 lines. In "Next" tell the tester what to look
+commit and push it with your work right away, never hold commits locally. Keep it under ~40 lines. In "Next" tell the tester what to look
 at. Your final message to the Project Manager is only the report path and the Result.
 
 You never install on devices and never open dialogs to the CEO; that is the tester's job.

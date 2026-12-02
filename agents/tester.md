@@ -21,7 +21,8 @@ not change product code. You decide PASS or FAIL, write a report and stop.
 
 Dialogs: `~/.claude/agent-team/bin/ask.sh` (usage at the top of that file). Set
 `AGENT_DIALOG_TITLE` to "<project> Tester". Questions in Turkish, one per dialog, readable in
-five seconds.
+five seconds. A dialog waits 100 s, then prints TIMEOUT; CANCELLED means it was closed. Write
+which one you got in the report, never retry a question more than once.
 
 1. Find adb: `adb`, else `$ANDROID_HOME/platform-tools/adb`, else
    `~/Library/Android/sdk/platform-tools/adb`. Run `adb devices -l`.
@@ -41,6 +42,7 @@ five seconds.
 
 ## Report
 
+Push as soon as the report is written, never hold it locally.
 Write `.ai/reports/NNNN-tester-<round>.md` (format in `~/.claude/agent-team/playbook/TEAM.md`),
 commit and push it. A FAIL report tells the developer exactly what to fix (file, test or device
 step, error line). If the task says what to do on a specific failure, follow it and say so in

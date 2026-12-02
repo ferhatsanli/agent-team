@@ -27,6 +27,9 @@ If the tester is BLOCKED because the CEO was not ready for a device test, set
 `Status: WAITING_CEO` and tell the CEO to say "devam et" when ready. Do not ask the device
 questions yourself.
 
+Every commit is pushed when it is made (task status, code, reports), so the Planner can follow
+the work on GitHub. Never hold pushes until the end.
+
 ## Finish
 
 1. Update the plan's Progress table if the task names a plan step.

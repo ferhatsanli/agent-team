@@ -7,7 +7,8 @@
 #   ask.sh --info "Message"                 -> OK (just informs)
 #
 # Title: $AGENT_DIALOG_TITLE (default "Agent Team"). Waits up to $ASK_TIMEOUT seconds (default
-# 1800), then prints TIMEOUT. Exit code 0 on every answer, so an agent reads "Hayır" instead of
+# 100, below the 2-minute limit of an agent's shell command), then prints TIMEOUT itself.
+# CANCELLED means the dialog was closed or killed, not that time ran out. Exit code 0 on every answer, so an agent reads "Hayır" instead of
 # treating it as an error. The text goes in as an argument, never into AppleScript source, so
 # quotes in it are safe.
 
@@ -19,7 +20,7 @@ case "$1" in
   --info) mode="info"; shift ;;
 esac
 message="$1"
-timeout="${ASK_TIMEOUT:-1800}"
+timeout="${ASK_TIMEOUT:-100}"
 title="${AGENT_DIALOG_TITLE:-Agent Team}"
 
 if [ -z "$message" ]; then
