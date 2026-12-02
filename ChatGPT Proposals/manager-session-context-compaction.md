@@ -1,60 +1,108 @@
 # Proposal: Manager Session Context Compaction
 
-**Type:** Development request / proposal  
-**Status:** Awaiting Project Manager review and CEO approval  
-**Author:** ChatGPT (external reviewer)  
-**Target:** `ferhatsanli/agent-team`
+**Type:** Small, reviewable development proposal  
+**Status:** Awaiting Project Manager review and explicit CEO approval  
+**Target:** `ferhatsanli/agent-team`  
+**Primary goal:** Reduce unnecessary Manager conversation context without losing project state or interrupting the existing workflow.
 
-## Context
+## 1. Problem
 
-The current workflow uses a separate Claude Chat session as the Planner / prompt engineer. The Planner creates task files, which are pushed to the project repository. The CEO then tells the Project Manager that a new task is available. The Manager coordinates the Developer and Tester agents, handles their reports, and asks the CEO for any required decisions or device-test confirmation.
+The Manager's current conversation can accumulate details from completed tasks. This consumes context that could be used for future work. The goal is to compact the current Manager session only after a task is fully accepted, while keeping durable project information outside the conversation.
 
-Over time, the Manager's conversation context can accumulate details from completed tasks. This may increase context usage and leave less room for future work.
+This proposal does not authorize implementation.
 
-## Suggested behavior
+## 2. Required behavior
 
-After a task has successfully passed the existing workflow and the CEO explicitly confirms that the result is accepted, the Manager should consider running Claude Code's `/compact` command in the **current Manager session**.
+The Manager may consider context compaction only after all of the following are true:
 
-The intended sequence is:
+1. The Developer has reported completion.
+2. The Tester has reported PASS and all required checks are complete.
+3. The Manager has presented the result to the CEO.
+4. The CEO has explicitly accepted the completed task.
+5. The task's durable record is saved and verified in the repository.
 
-1. Developer completes the task and reports its result.
-2. Tester reports PASS and completes any required device checks.
-3. The Manager presents the outcome and any required confirmation to the CEO.
-4. The CEO explicitly approves the completed task.
-5. Before compacting, the Manager ensures that durable task information is already recorded in the repository, including:
-   - Task status and task ID.
-   - Relevant branch and final commit.
-   - Developer and Tester reports.
-   - Important architectural decisions or constraints discovered during the task.
-   - Unresolved issues, deferred work, and pending CEO decisions.
-6. The Manager runs `/compact` in its existing session.
-7. The Manager continues using the same session for subsequent tasks.
+If any condition is false, do not compact.
 
-## Guardrails
+## 3. Durable information required before compaction
 
-- **CEO approval is mandatory.** Developer PASS or Tester PASS alone must not trigger compact.
-- Do not compact while a task is in progress, blocked, waiting for CEO input, or awaiting device testing.
-- Do not change a task's DONE status because compact fails or cannot be run. Task completion and context maintenance must remain separate concerns.
-- Never rely on the compacted conversation as the only record of important project state. Repository task files and reports remain the source of truth.
-- Do not automatically start a new session as part of this proposal. Prefer preserving the current Manager session and its Remote Control continuity.
-- Avoid modifying the Developer and Tester workflow unless the Project Manager determines that a change is necessary and obtains CEO approval.
+Before attempting compaction, verify that the repository already contains the information needed to continue work without relying on the old conversation:
 
-## Technical investigation requested
+- Task ID and final status.
+- Relevant branch name and final commit SHA, when applicable.
+- Developer completion report.
+- Tester report and test outcome.
+- Decisions, constraints, and architectural facts that future tasks need.
+- Known limitations, unresolved issues, deferred work, and pending CEO decisions.
 
-Please review the current Claude Code capabilities and this repository's Manager workflow to determine the supported and reliable way to invoke `/compact` after CEO approval.
+Do not duplicate large logs unnecessarily. Link to existing reports where possible. Do not invent missing values; report them as missing.
 
-In particular, verify whether the Manager can invoke the slash command programmatically from its current session, or whether a supported hook / orchestration pattern is needed. Do not assume that merely instructing the Manager to run the command guarantees execution.
+## 4. Execution rules
 
-Also consider what should happen if compact is unavailable, fails, or the session is near its context limit. The task must remain completed, and the Manager should report the context-maintenance issue without repeating the task.
+1. Confirm the acceptance conditions above.
+2. Verify the durable task record exists and is readable.
+3. Check the installed Claude Code documentation and the repository's current orchestration to identify a supported way to invoke `/compact` in the **current Manager session**.
+4. Do not assume a normal text instruction, shell command, or hook can invoke a slash command. Verify the supported mechanism first.
+5. If supported, compact the current session. Do not start a replacement session as part of this proposal.
+6. After compaction, continue from the saved task/project records.
+7. If compaction is unavailable or fails, leave the task completed, report the failure, and continue safely. Never rerun the completed task just because compaction failed.
 
-## Scope of this request
+## 5. Hard guardrails
 
-This document is a proposal for the Project Manager / Claude AI to review and refine. It is **not authorization to implement or activate the behavior**.
+- CEO approval is mandatory; Developer PASS or Tester PASS is not sufficient.
+- Never compact during active, blocked, partially completed, or CEO-waiting work.
+- Never change task status because compaction succeeds or fails.
+- Never use the conversation as the sole source of truth for project state.
+- Do not change Developer or Tester responsibilities.
+- Do not create a new Manager session automatically.
+- Do not modify instructions, hooks, scripts, or runtime behavior before explicit CEO approval of an implementation plan.
 
-Please:
-1. Assess the proposal against the existing architecture.
-2. Identify conflicts, missing details, and technical limitations.
-3. Recommend the smallest safe implementation.
-4. Present the implementation plan to the CEO for explicit approval.
+## 6. Minimal implementation plan requested
 
-Do not change agent instructions, scripts, hooks, or runtime behavior until the CEO approves the proposed implementation plan.
+Keep implementation small and split it into independently reviewable steps:
+
+### Step A — Architecture inspection only
+- Locate the Manager workflow and task-completion/CEO-approval boundary.
+- Identify how task reports and durable state are stored.
+- Check the installed Claude Code version and official supported compaction interfaces.
+- Produce findings only; make no code or configuration changes.
+
+**Acceptance:** The report names the exact files and verified mechanism, or clearly states that no supported programmatic mechanism was found.
+
+### Step B — Persisted-state readiness check
+- Define the smallest checklist or validation that confirms the required task record exists.
+- Reuse existing files and conventions; do not introduce a new database or service.
+- Add no automatic compaction yet.
+
+**Acceptance:** A completed task cannot pass the readiness check if a required record is missing.
+
+### Step C — Approval-gated compaction
+- Only after Step A and Step B are approved, implement the verified mechanism.
+- Trigger it only after explicit CEO acceptance.
+- Keep failure handling separate from task completion.
+
+**Acceptance:** No compaction before CEO approval; failure never repeats or reopens a completed task.
+
+### Step D — Verification
+Test at least:
+- Developer PASS but no CEO approval: no compaction.
+- Tester PASS but CEO has not accepted: no compaction.
+- CEO accepts but a required record is missing: no compaction; report what is missing.
+- CEO accepts and records are complete: compaction uses the verified current-session mechanism.
+- Compaction fails: task remains completed and is not rerun.
+
+## 7. Token and scope constraints
+
+- Prefer existing repository records and existing orchestration.
+- No additional LLM call should be introduced solely to summarize or compact context.
+- Do not add an agent, service, database, or dashboard.
+- Implement only the smallest approved step; do not bundle unrelated refactors.
+
+## 8. Request to the Project Manager
+
+Review this proposal against the actual repository and installed Claude Code capabilities. Return:
+1. Relevant files and current workflow.
+2. Verified technical mechanism and limitations.
+3. Smallest implementation plan, divided into the steps above.
+4. Risks and tests.
+
+Wait for explicit CEO approval before changing any runtime behavior.
