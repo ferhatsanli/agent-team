@@ -1,5 +1,7 @@
 # Proposal: Manager Session Context Compaction
 
+**Recommended model:** Claude Sonnet 5.5
+
 **Type:** Small, reviewable development proposal  
 **Status:** Awaiting Project Manager review and explicit CEO approval  
 **Target:** `ferhatsanli/agent-team`  
