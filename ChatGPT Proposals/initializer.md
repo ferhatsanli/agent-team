@@ -1,5 +1,7 @@
 # Initializer: Review and Implement the External Dashboard Proposal
 
+**Recommended model:** Claude Sonnet 5.5
+
 **Audience:** Claude AI / Claude Code acting as the project's owner-side assistant and Project Manager  
 **Repository:** `ferhatsanli/agent-team`  
 **Purpose:** Initialize the review and implementation of the compact pixel-art agent observability dashboard.
@@ -18,7 +20,7 @@ The CEO is now providing this initializer as the instruction to take ownership o
 
 Read this document in full:
 
-- `ChatGPT Proposals/compact-pixel-art-agent-dashboard.md`
+- `ChatGPT Proposals/agent-office-visual-dashboard.md`
 
 Also inspect the current repository structure and the relevant workflow documents, especially:
 
