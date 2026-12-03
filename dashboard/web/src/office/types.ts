@@ -106,8 +106,8 @@ export interface Host {
   count(type: CountType): void;
   /** Fly a bubble from a viewport point into its counter; counts when it lands. */
   fly(from: Point, type: CountType): void;
-  /** Speech bubble that follows a moving viewport point. */
-  say(text: string, at: () => Point, secs?: number): void;
+  /** Speech bubble that follows a moving viewport point; a new bubble with the same key replaces the old one. */
+  say(text: string, at: () => Point, secs?: number, key?: string): void;
   /** Space covered by HUD chrome at the top and bottom of the stage, in CSS px. */
   insets(): { top: number; bottom: number };
 }

@@ -66,7 +66,7 @@ const host: Host = {
   setCounts: (c) => Object.assign(counts, c),
   count: (t) => { counts[t]++; bumped[t]++; },
   fly: (from, t) => (fx ? fx.fly(from, t) : host.count(t)),
-  say: (text, at, secs) => fx?.say(text, at, secs),
+  say: (text, at, secs, key) => fx?.say(text, at, secs, key),
   insets() {
     const top = hudEl.value ? hudEl.value.getBoundingClientRect().bottom + 6 : 70;
     const bottom = bottomEl.value ? Math.max(0, innerHeight - bottomEl.value.getBoundingClientRect().top) : 60;
@@ -174,7 +174,8 @@ onMounted(async () => {
     document.head.appendChild(l);
   }
   fx = createFx({ layer: layer.value!, counterEl: (t) => counterEls[t], onLand: host.count });
-  tickTimer = setInterval(() => { now.value = Date.now(); sync(); }, 250);
+  // The HUD clock needs nothing while the page is hidden.
+  tickTimer = setInterval(() => { if (document.hidden) return; now.value = Date.now(); sync(); }, 250);
   try {
     office = await createOffice({ stage: stage.value!, model, host, forceTower: params.get('pack') === 'none' });
   } catch {
@@ -259,7 +260,8 @@ onBeforeUnmount(() => {
 .fx { position: fixed; inset: 0; pointer-events: none; z-index: 20; overflow: hidden; }
 .bubble { position: fixed; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px; border: 3px solid var(--edge);
   display: grid; place-items: center; font: 600 11px/1 var(--font); color: #fff; }
-.say { position: fixed; left: 0; top: 0; white-space: nowrap; border: 3px solid var(--edge); padding: 3px 8px; font-size: 13px; color: #1d1a24; background: #fff; }
+.say { position: fixed; left: 0; top: 0; width: max-content; max-width: min(220px, 60vw); white-space: normal; overflow-wrap: anywhere; line-height: 1.25;
+  border: 3px solid var(--edge); padding: 3px 8px; font-size: 13px; color: #1d1a24; background: #fff; }
 </style>
 
 <style scoped>

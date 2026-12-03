@@ -1,4 +1,44 @@
-# Agent Visualiser
+# Agent office dashboard (agent team)
+
+A read-only pixel-art view of the agent team: the Project Manager, developer and tester appear as
+characters, and short notes they write appear as speech bubbles. It is a copy of
+[agent-visualiser](https://github.com/JoelHutchinson/agent-visualiser) (MIT, see `UPSTREAM.md`)
+with the changes below. Closing it or a crash changes nothing for the agents.
+
+## Run and stop
+
+```bash
+~/Projects/agent-team/dashboard/run.sh            # opens a small resizable window (Chrome app window if installed)
+~/Projects/agent-team/dashboard/run.sh --no-open  # just the server: open http://127.0.0.1:4580/
+```
+
+Ctrl+C stops it. The first run installs the build tools into `dashboard/node_modules` (Node 20+).
+`PORT=<n>` changes the port. URL options: `?fps=12` (while working), `?idleFps=4` (while nobody works).
+
+## Agent team changes
+
+- **Roles.** The root session is tagged `PM` once it runs a `developer` or `tester` subagent
+  (otherwise the upstream `BOSS`); those subagents are tagged `DEV` and `TEST` (from `agentType`).
+- **Speech bubbles** (`src/shared/speech.ts`). An agent's own assistant text is shown only if it is
+  a short plain note (at most 3 lines; first line shown, cut to 90 characters). Anything with code,
+  backticks, paths, file names, URLs, e-mail, `=`, commands, errors or stack traces, diffs, key
+  prefixes, long tokens, hashes, or words such as password, token, secret is dropped, never
+  rewritten. User prompts, tool inputs and tool outputs are never read for text. No model calls.
+  Bubbles are live only: not stored, not in snapshots, not in `record` output.
+- **Local only.** Loopback only, as upstream; in addition the server now refuses requests whose
+  `Host` is not `127.0.0.1`/`localhost` (DNS rebinding) and websocket connections from any other
+  web page (`Origin` check). `run.sh` turns the OpenTelemetry receivers off.
+- **Light.** Redraws at 12 fps while agents work and 4 fps when nobody works (upstream: every
+  display refresh); hidden windows do not draw.
+- Left out: 3D models and design prototypes (`UPSTREAM.md`).
+
+Data read from `~/.claude/projects/**.jsonl` and `subagents/agent-*.meta.json`: session and agent
+ids, timestamps, tool names, `tool_result.is_error`, stop reasons, the subagent `description` and
+`agentType`, and assistant `text` blocks (through the filter above). Nothing is written there.
+
+---
+
+# Upstream README: Agent Visualiser
 
 Watch a coding agent work as a tiny pixel studio. A dev types at a desk, and every action the agent takes floats up as a coloured bubble: **blue** for research, **green** for code, **red** for bugs. When the agent waits for you, the dev leans back.
 

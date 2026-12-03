@@ -15,6 +15,7 @@ export interface FxOptions {
 
 export function createFx({ layer, counterEl, onLand }: FxOptions) {
   const live = new Set<HTMLElement>();
+  const spoken = new Map<string, HTMLElement>();
   let dead = false;
 
   /** Run `tick` every frame until it returns false; the element is removed at the end. */
@@ -47,20 +48,23 @@ export function createFx({ layer, counterEl, onLand }: FxOptions) {
       }, () => onLand(type));
     },
     /** Speech bubble that follows a moving viewport point. */
-    say(text: string, at: () => Point, secs = 1.8): void {
+    say(text: string, at: () => Point, secs = 1.8, key?: string): void {
+      if (key) { const old = spoken.get(key); if (old) { old.remove(); live.delete(old); } }
       const el = document.createElement('div');
-      el.className = 'say'; el.textContent = text;
+      el.className = 'say'; el.textContent = text;   // textContent: never parsed as HTML
+      if (key) spoken.set(key, el);
       const start = performance.now();
       animate(el, (now) => {
         const s = at();
         el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -100%)`;
         return now - start < secs * 1000;
-      });
+      }, () => { if (key && spoken.get(key) === el) spoken.delete(key); });
     },
     destroy(): void {
       dead = true;
       for (const el of live) el.remove();
       live.clear();
+      spoken.clear();
     },
   };
 }

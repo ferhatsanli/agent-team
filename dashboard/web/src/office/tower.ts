@@ -6,7 +6,8 @@ import {
   createKit, blockSeats, deskSeat, lookFor, YOU_LOOK, TONES, ZONE_COLORS, label,
   step, call, wait, walkPath, climbIn, climbOut, seatNow, emote, textWidth, insertAfterCurrent,
 } from './kit';
-import type { Act, Agent, OfficeModel } from './model';
+import { roleTag, type Act, type Agent, type OfficeModel } from './model';
+import { MAX_DT, startLoop } from './pace';
 import type { CountType, Host, Imgs, OfficeView, Person, Seat, Step, TowerFloor } from './types';
 
 const W = 400, FH = 84, ROOF = 70, LOBBY = 96, WALK = FH - 7, SHAFT = { x: 4, w: 22 };
@@ -343,10 +344,10 @@ export function createTowerView({ stage, imgs, model, host }: TowerEnv): OfficeV
   const showsDots = (p: Person) => p.blocked > 0 || (p.agent?.state === 'waiting' && p.pose === 'sit');
 
   // -------------------------------------------------------------------- loop
-  let last = performance.now(), time = 0, raf = 0;
+  let last = performance.now(), time = 0, stopLoop = () => {};
   function frame(now: number): void {
     if (destroyed) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now; time += dt;
+    const dt = Math.min(MAX_DT, (now - last) / 1000); last = now; time += dt;
     for (const f of floors) { f.y += (f.ty - f.y) * Math.min(1, dt * 6); if (Math.abs(f.ty - f.y) < 0.3) f.y = f.ty; f.built = Math.min(1, (f.built ?? 1) + dt * 0.8); f.flash = Math.max(0, (f.flash ?? 0) - dt); }
     lobby.y += (lobby.ty - lobby.y) * Math.min(1, dt * 6);
     for (const p of people.values()) kit.update(p, dt);
@@ -366,11 +367,18 @@ export function createTowerView({ stage, imgs, model, host }: TowerEnv): OfficeV
     for (const p of people.values()) {
       const oy = p.floor?.y ?? 0;
       kit.drawOverlay(p, 0, oy, { dots: showsDots(p) });
-      if (p.agent?.role === 'orchestrator' && p.visible) drawTag('BOSS', p.x, oy + p.y - (p.pose === 'sit' ? p.ch.front.hip + 10 : 40));
+      const tag = p.agent && p.visible ? roleTag(p.agent, model) : null;
+      if (tag) drawTag(tag, p.x, oy + p.y - (p.pose === 'sit' ? p.ch.front.hip + 10 : 40), p.agent!.role === 'orchestrator' ? undefined : '#8fd6ff');
     }
     kit.drawOverlay(you, 0, lobby.y, { dots: model.root?.state === 'waiting' || waitActs.size > 0 });
     drawTag('YOU', you.x, lobby.y + you.y - you.ch.front.hip - 10, '#8a7cff', '#fff');
-    raf = requestAnimationFrame(frame);
+  }
+  /** Speech bubble over the agent's head; the next note from the same agent replaces it. */
+  function onSay(a: Agent, text: string): void {
+    const p = people.get(a.id);
+    if (!p || !p.visible || !p.floor) return;
+    const at = () => { const oy = p.floor?.y ?? 0; return toScreen(p.x, oy + p.y - (p.pose === 'sit' ? p.ch.front.hip + 14 : 44)); };
+    host.say(text, at, Math.min(9, 3 + text.length * 0.06), a.id);
   }
 
   // -------------------------------------------------------------------- go
@@ -387,20 +395,20 @@ export function createTowerView({ stage, imgs, model, host }: TowerEnv): OfficeV
   lobby.y = lobby.ty = ROOF;
   reset();
   resize();
-  raf = requestAnimationFrame(frame);
+  stopLoop = startLoop(model, frame);
 
   return {
     kind: 'tower',
     onReset: reset,
     onSynced() { reorder(); },
-    onSpawn, onPromote, onFinish, onState, onEvent, onActivity, onActivityEnd,
+    onSpawn, onPromote, onFinish, onState, onEvent, onActivity, onActivityEnd, onSay,
     fit() { overview = !overview; resize(); scroller.scrollTo({ top: 0 }); },
     fitLabel: () => (overview ? 'Detail' : 'Overview'),
     info: () => ({ label: 'Tower', teams: floors.filter((f) => !f.annex && f.mgr?.role === 'manager').length }),
     destroy() {
       destroyed = true;
       clearTimeout(pruneTimer);
-      cancelAnimationFrame(raf);
+      stopLoop();
       ro.disconnect();
       scroller.remove();
     },

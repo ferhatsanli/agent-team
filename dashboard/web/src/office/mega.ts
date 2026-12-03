@@ -12,6 +12,7 @@
 import { DIR } from './sprites';
 import { createKit, lookFor, YOU_LOOK, ZONE_COLORS, call, wait, emote, textWidth, label, step, ease, insertAfterCurrent, dirOf } from './kit';
 import { TIERS, type Act, type Agent, type OfficeModel, type Tier } from './model';
+import { MAX_DT, startLoop } from './pace';
 import type { Pack, PackSprite } from './packs/limezu';
 import type { CountType, Dir, Host, Imgs, MegaRoom, OfficeView, Person, Point, Prop, Seat, Spot, Step } from './types';
 
@@ -914,10 +915,10 @@ export function createMegaView({ stage, imgs, pack, model, host }: MegaEnv): Off
   }
 
   // -------------------------------------------------------------------- loop
-  let last = performance.now(), raf = 0;
+  let last = performance.now(), stopLoop = () => {};
   function frame(now: number): void {
     if (destroyed) return;
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    const dt = Math.min(MAX_DT, (now - last) / 1000); last = now;
     if (!drag && !pinch) { const k = Math.min(1, dt * 7); cam.x += (cam.tx - cam.x) * k; cam.y += (cam.ty - cam.y) * k; cam.z += (cam.tz - cam.z) * k; }
     for (const p of people.values()) { kit.update(p, dt); if (p.seat && p.pose === 'sit' && !p.script.length) { p.x = p.seat.seatX; p.y = p.seat.seatY + p.seat.dy; } }
     kit.update(you, dt);
@@ -934,7 +935,11 @@ export function createMegaView({ stage, imgs, pack, model, host }: MegaEnv): Off
     drawLabels();
     drawCurtain(dt);
     g.setTransform(1, 0, 0, 1, 0, 0);
-    raf = requestAnimationFrame(frame);
+  }
+  /** Speech bubble over the agent's head; the next note from the same agent replaces it. */
+  function onSay(a: Agent, text: string): void {
+    const p = people.get(a.id);
+    if (p && p.visible) host.say(text, screenOf(p), Math.min(9, 3 + text.length * 0.06), a.id);
   }
 
   // -------------------------------------------------------------------- go
@@ -951,20 +956,21 @@ export function createMegaView({ stage, imgs, pack, model, host }: MegaEnv): Off
   you = kit.person(YOU_LOOK, 'you');
   you.working = true;
   reset();
-  raf = requestAnimationFrame(frame);
+  // Panning, zooming and camera glides stay smooth even when nobody works.
+  stopLoop = startLoop(model, frame, () => !!drag || !!pinch || Math.abs(cam.tz - cam.z) > 1e-3 || Math.abs(cam.tx - cam.x) > 0.5 || Math.abs(cam.ty - cam.y) > 0.5);
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__dbg = { cam, get GW() { return GW; }, get GH() { return GH; }, rooms, people };
 
   return {
     kind: 'mega',
     onReset: reset,
     onSynced() { paintBackground(); buildNav(); fitAll(); snapCamera(); },
-    onSpawn, onPromote, onFinish, onState, onEvent, onActivity, onActivityEnd,
+    onSpawn, onPromote, onFinish, onState, onEvent, onActivity, onActivityEnd, onSay,
     fit: fitAll,
     fitLabel: () => 'Fit',
     info: () => ({ label: TIER_LABEL[TIER], teams: rooms.filter((r) => r.kind === 'team' && !r.annex).length }),
     destroy() {
       destroyed = true;
-      cancelAnimationFrame(raf);
+      stopLoop();
       ro.disconnect();
       cv.remove();
     },

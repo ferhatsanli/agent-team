@@ -50,6 +50,21 @@ export interface ModelListener {
   onActivityEnd(a: Agent, act: Act): void;
   /** `a` is null when the event cannot be placed (no agents yet). */
   onEvent(a: Agent | null, type: CountType): void;
+  /** The agent wrote a short note (already filtered by the daemon): show it as a speech bubble. */
+  onSay(a: Agent, text: string): void;
+}
+
+/** Agent-team subagent types (agents/developer.md, agents/tester.md) and their tags. */
+const TEAM_TAGS: Record<string, string> = { developer: 'DEV', tester: 'TEST' };
+
+/**
+ * Short role tag over a character, or null. The root is only called the
+ * Project Manager once it has run a team developer or tester, because any
+ * Claude Code session can be the root; otherwise it keeps the upstream "BOSS".
+ */
+export function roleTag(a: Agent, model: Pick<OfficeModel, 'teamSeen'>): string | null {
+  if (a.role === 'orchestrator') return model.teamSeen ? 'PM' : 'BOSS';
+  return (a.kind && TEAM_TAGS[a.kind]) ?? null;
 }
 
 const emptyCounts = (): Record<CountType, number> => ({ research: 0, code: 0, bug: 0 });
@@ -66,6 +81,8 @@ export class OfficeModel {
   /** The root's last counted event was 'idle' (the agent finished its turn). */
   idle = true;
   ended = false;
+  /** A developer or tester subagent has appeared in this session: the root is a Project Manager. */
+  teamSeen = false;
   onChange?: () => void;
   private listener: ModelListener | null = null;
   private seq = 0;
@@ -131,6 +148,11 @@ export class OfficeModel {
         this.listener?.onEvent(a ?? null, ev.type);
         break;
       }
+      case 'say': {
+        const a = this.agents.get(msg.agentId);
+        if (a && a.state !== 'done') this.listener?.onSay(a, msg.text);
+        break;
+      }
       case 'ended':
         this.ended = true;
         this.idle = true;
@@ -146,6 +168,7 @@ export class OfficeModel {
     this.counts = emptyCounts();
     this.ended = false;
     this.idle = true;
+    this.teamSeen = false;
     this.listener?.onReset();
   }
 
@@ -199,6 +222,7 @@ export class OfficeModel {
       if (parent.role === 'worker') parent.role = 'manager';
     } else this.root = a;
     this.agents.set(a.id, a);
+    if (a.kind && a.kind in TEAM_TAGS) this.teamSeen = true;
     return a;
   }
 
