@@ -35,5 +35,6 @@ export default defineConfig({
   resolve: { preserveSymlinks: true },
   build: { outDir: '../dist/web', emptyOutDir: true },
   // For `npm run dev:web` against a running daemon.
-  server: { proxy: { '/ws': { target: 'ws://127.0.0.1:4580', ws: true } } },
+  // The daemon only accepts its own Host and Origin, so the proxy presents those.
+  server: { proxy: { '/ws': { target: 'ws://127.0.0.1:4580', ws: true, changeOrigin: true, headers: { origin: 'http://127.0.0.1:4580' } } } },
 });

@@ -69,3 +69,33 @@ describe('static server', () => {
     expect((await get(server.port, '/packs/%E0%A4%A')).status).toBe(400);
   });
 });
+
+describe('only the local page may connect', () => {
+  const ws = (port: number, headers: Record<string, string>) =>
+    new Promise<number>((resolve) => {
+      const req = http.get({ host: '127.0.0.1', port, path: '/ws', headers: { Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': 'dGhlIHNhbXBsZSBub25jZQ==', ...headers } });
+      req.on('upgrade', (_res, socket) => { socket.destroy(); resolve(101); });
+      req.on('response', (res) => { res.resume(); resolve(res.statusCode!); });
+      req.on('error', () => resolve(0));
+    });
+  const page = (port: number, host: string) =>
+    new Promise<number>((resolve) => http.get({ host: '127.0.0.1', port, path: '/', headers: { Host: host } }, (res) => { res.resume(); resolve(res.statusCode!); }));
+
+  it('accepts the dashboard page and non-browser clients', async () => {
+    expect(await ws(server.port, { Origin: `http://127.0.0.1:${server.port}` })).toBe(101);
+    expect(await ws(server.port, { Origin: `http://localhost:${server.port}`, Host: `localhost:${server.port}` })).toBe(101);
+    expect(await ws(server.port, {})).toBe(101);
+  });
+
+  it('refuses websocket connections from any other web page', async () => {
+    expect(await ws(server.port, { Origin: 'https://evil.example' })).not.toBe(101);
+    expect(await ws(server.port, { Origin: 'null' })).not.toBe(101);
+    expect(await ws(server.port, { Origin: `http://127.0.0.1:${server.port + 1}` })).not.toBe(101);
+  });
+
+  it('refuses a rebound host name (DNS rebinding) for pages and websockets', async () => {
+    expect(await page(server.port, `evil.example:${server.port}`)).toBe(403);
+    expect(await ws(server.port, { Host: `evil.example:${server.port}`, Origin: `http://evil.example:${server.port}` })).not.toBe(101);
+    expect(await page(server.port, `127.0.0.1:${server.port}`)).toBe(200);
+  });
+});
