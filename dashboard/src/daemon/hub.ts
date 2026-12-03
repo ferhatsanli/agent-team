@@ -81,7 +81,8 @@ export class Hub {
           this.applyAgent(s, sig.agent, sig.ts, false);
           if (sig.agent.state === 'working') waiting = false;
         }
-      } else if (sig.callId) {
+      } else if (sig.kind === 'tool' && sig.callId) {
+        // Old speech ('say') is not replayed: bubbles are live only.
         if (sig.op === 'start') pending.set(sig.callId, sig);
         else pending.delete(sig.callId);
         waiting = false;
@@ -104,6 +105,7 @@ export class Hub {
       if (s !== this.current && (!known || !this.current || this.current.model.root.state !== 'working')) this.show(s);
       if (sig.kind === 'event') this.event(s, sig.event);
       else if (sig.kind === 'agent') this.agent(s, sig.agent, sig.ts);
+      else if (sig.kind === 'say') this.say(s, sig);
       else this.tool(s, sig);
     }
     if (signals.some((x) => signalSession(x) === this.current?.id)) this.armIdle();
@@ -175,6 +177,13 @@ export class Hub {
     s.seen.add(key);
     if (s.seen.size > MAX_SEEN) s.seen.delete(s.seen.values().next().value!);
     return true;
+  }
+
+  /** Speech is live only: it is not stored in the model, so a reconnect shows no stale bubbles. */
+  private say(s: SessionState, sig: Extract<Signal, { kind: 'say' }>): void {
+    if (s !== this.current) return;
+    const known = sig.agentId === rootAgentId(s.id) || s.model.agents.has(sig.agentId);
+    if (known) this.emit({ kind: 'say', agentId: sig.agentId, text: sig.text, ts: sig.ts });
   }
 
   // ---------------------------------------------------------- activities

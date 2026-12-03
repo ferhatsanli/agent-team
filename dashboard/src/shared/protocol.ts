@@ -86,6 +86,11 @@ export type ServerMessage =
   | { kind: 'activity'; agentId: string; activity: ActivityKind; op: 'start' | 'end'; ok?: boolean; ts: string }
   /** A counted event. */
   | { kind: 'event'; event: AgentEvent }
+  /**
+   * A speech bubble: a short note the agent wrote itself, filtered by
+   * toSpeech (speech.ts). Live only: never part of a snapshot or a recording.
+   */
+  | { kind: 'say'; agentId: string; text: string; ts: string }
   /** A replay reached its end. */
   | { kind: 'ended' };
 

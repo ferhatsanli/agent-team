@@ -81,7 +81,7 @@ export function buildRecording(signals: Signal[], startedAtHint?: string): Recor
         rec.kind = a.kind ?? rec.kind;
         rec.parentId = a.parentId;
       }
-    } else {
+    } else if (s.kind === 'tool') {
       if (!classifyTool(s.tool) && !activityOf(s.tool)) continue;
       if (s.op === 'start') {
         if (!s.callId || tools.has(s.callId)) continue;

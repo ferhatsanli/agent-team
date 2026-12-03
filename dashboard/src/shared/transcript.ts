@@ -23,9 +23,13 @@
 //
 // Privacy: only tool names, ids, the spawn's short description and subagent
 // type are read. The spawn prompt, tool inputs and outputs never leave here.
+// With `speech` on, an assistant's own `text` blocks are also read and passed
+// through toSpeech (speech.ts); only what it accepts leaves as a 'say' signal.
+// User lines (prompts) are never read for text.
 
 import { classifyTool, parseJson, type Signal, type VisEvent } from './events.js';
 import { rootAgentId, type AgentInfo } from './protocol.js';
+import { toSpeech } from './speech.js';
 
 /** What a subagent's meta.json tells us; used when its lines show up before
  *  (or without) the parent's spawn line. */
@@ -66,8 +70,12 @@ export class TranscriptParser {
   private hints = new Map<string, SubagentHint>();
   private open = new Map<string, Open>();
 
-  constructor(sessionId = 'unknown') {
+  /** Emit 'say' signals for agents' own short progress notes (off for recordings). */
+  private readonly speech: boolean;
+
+  constructor(sessionId = 'unknown', opts: { speech?: boolean } = {}) {
     this.sessionId = sessionId;
+    this.speech = opts.speech ?? false;
   }
 
   /** Remember a subagent's meta.json so its lines can be attributed even if
@@ -108,6 +116,12 @@ export class TranscriptParser {
       out.push({ kind: 'event', event: { type, sessionId, agentId: owner, ts, harness: 'claude-code', ...extra } });
 
     if (obj.type === 'assistant' && Array.isArray(msg.content)) {
+      if (this.speech) {
+        // The last acceptable note in the line; there is usually only one.
+        let say: string | null = null;
+        for (const b of msg.content as Block[]) if (b?.type === 'text') say = toSpeech(b.text) ?? say;
+        if (say) out.push({ kind: 'say', sessionId, agentId: owner, text: say, ts });
+      }
       for (const b of msg.content as Block[]) {
         if (b?.type !== 'tool_use' || typeof b.name !== 'string') continue;
         const input = b.input ?? {};

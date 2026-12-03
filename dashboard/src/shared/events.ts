@@ -34,7 +34,9 @@ export type Signal =
    * A tool call started or ended. Sources that only see completed calls (OTel
    * spans and logs) send a single 'end' with durationMs and no prior 'start'.
    */
-  | { kind: 'tool'; sessionId: string; agentId: string; tool: string; callId?: string; op: 'start' | 'end'; ok?: boolean; durationMs?: number; ts: string };
+  | { kind: 'tool'; sessionId: string; agentId: string; tool: string; callId?: string; op: 'start' | 'end'; ok?: boolean; durationMs?: number; ts: string }
+  /** A short progress note the agent itself wrote, already passed through toSpeech (speech.ts). */
+  | { kind: 'say'; sessionId: string; agentId: string; text: string; ts: string };
 
 export function signalTs(sig: Signal): string {
   return sig.kind === 'event' ? sig.event.ts : sig.ts;

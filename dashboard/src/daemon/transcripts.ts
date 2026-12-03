@@ -210,7 +210,7 @@ export class TranscriptSource {
   private tailer: LineTailer | undefined;
   private sessionFile = '';
   private sessionId = '';
-  private parser = new TranscriptParser();
+  private parser = new TranscriptParser(undefined, { speech: true });
   /** Subagent transcripts being tailed, by transcript agentId. */
   private subs = new Map<string, LineTailer>();
   /** Subagents whose meta.json has been read and handed to the parser. */
@@ -326,7 +326,7 @@ export class TranscriptSource {
     this.tailer = new LineTailer(file);
     this.sessionFile = file;
     this.sessionId = path.basename(file, '.jsonl');
-    this.parser = new TranscriptParser(this.sessionId);
+    this.parser = new TranscriptParser(this.sessionId, { speech: true });
     this.subs.clear();
     this.retired.clear();
     this.linked.clear();
