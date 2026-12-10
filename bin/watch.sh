@@ -267,7 +267,15 @@ EOF
 }
 
 case "${1:-}" in
-  "") answer_probes; one_pass ;;
+  "")
+    # keep the team up to date with main (only a clean checkout of main, fast-forward only)
+    if [ "$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null)" = main ] &&
+       [ -z "$(git -C "$repo" status --porcelain 2>/dev/null)" ] && [ -z "${AGENT_TEAM_NO_UPDATE:-}" ]; then
+      before="$(git -C "$repo" rev-parse HEAD)"
+      git -C "$repo" pull -q --ff-only origin main 2>>"$logs/watcher.log"
+      [ "$(git -C "$repo" rev-parse HEAD)" != "$before" ] && { log "agent-team updated to $(git -C "$repo" rev-parse --short HEAD)"; exec "$0"; }
+    fi
+    answer_probes; one_pass ;;
   probes) answer_probes ;;
   projects) projects ;;
   tasks) projects | while IFS= read -r p; do [ -d "$p/.git" ] && tasks "$p" | sed "s|^|$(basename "$p") |"; done ;;

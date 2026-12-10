@@ -17,7 +17,8 @@ git clone git@github.com:ferhatsanli/agent-team.git ~/Projects/agent-team
 ~/Projects/agent-team/install.sh
 ```
 
-Updates: `git -C ~/Projects/agent-team pull`. Nothing else to run.
+Updates: the watcher pulls `main` by itself each minute (clean checkout of `main` only); without
+the watcher, `git -C ~/Projects/agent-team pull`.
 
 ## Use in a project
 

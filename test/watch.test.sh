@@ -16,6 +16,7 @@ setup() {
   tmp="$(mktemp -d)"
   export HOME="$tmp/home" AGENT_TEAM_STATE="$tmp/state" AGENT_TEAM_LOGS="$tmp/logs"
   export AGENT_TEAM_PROJECTS="$tmp/projects" CLAUDE_BIN="$tmp/fake-claude" AGENT_TEAM_STUCK_MINUTES=90
+  export AGENT_TEAM_NO_UPDATE=1
   export AGENT_TEAM_PROBES_URL="$tmp/no-team.git"   # no probes unless a test sets one
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
   mkdir -p "$HOME"
