@@ -1,15 +1,16 @@
 #!/bin/bash
 # Starts the Project Manager by itself when the Planner pushes a new task.
-# launchd runs this every 120 s (install.sh --watcher). One pass:
+# launchd runs this every 60 s (install.sh --watcher). One pass:
+#   - answer the Planner's probe requests
 #   - git fetch every project listed in the projects file
 #   - find a task whose Status is NEW on its own Branch
 #   - start `claude -p "yeni görev var"` in that project, one task at a time
 #
-#   watch.sh            one pass (what launchd runs)
+#   watch.sh            one pass: probes, then tasks (what launchd runs, via bin/AgentTeam)
 #   watch.sh pause      no new tasks start until resume (a running task finishes)
 #   watch.sh resume
 #   watch.sh status     paused or not, the running task, the projects
-#   watch.sh probes     answer the Planner's probe requests (launchd, every 60 s; probes/README.md)
+#   watch.sh probes     only answer the Planner's probe requests (probes/README.md)
 #   watch.sh projects | tasks   print the watched folders / their tasks
 #
 # Files (all outside the repos):
@@ -110,7 +111,7 @@ check_stuck() {
 }
 
 run_task() { # run_task <project> <task file> <branch>
-  local p="$1" f="$2" branch="$3" name task run_log result
+  local p="$1" f="$2" branch="$3" name task run_log
   name="$(basename "$p")"
   task="$(basename "$f" .md)"
   if [ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]; then
@@ -121,26 +122,28 @@ run_task() { # run_task <project> <task file> <branch>
   rm -f "$state/reported/dirty-$name-$task"
 
   mkdir "$lock" 2>/dev/null || return 0   # someone else just took it
-  echo "$$" > "$lock/pid"
   printf '%s\n%s\n' "$p" "$task" > "$lock/task"
-  trap 'rm -rf "$lock"' EXIT
+  echo "$$" > "$lock/pid"                  # until the background run writes its own pid
 
   run_log="$logs/$name-$task-$(date '+%Y%m%d-%H%M%S').log"
   log "start: $name $task ($branch), log $run_log"
   notify "Agent team: $name" "$task başladı."
-  (cd "$p" && AGENT_TEAM_WATCHER=1 nice -n 10 "$claude_bin" -p "yeni görev var") >> "$run_log" 2>&1
-  log "claude exited $? for $name $task"
-
-  git -C "$p" fetch --quiet origin "$branch" 2>/dev/null
-  result="$(git -C "$p" show "origin/$branch:$f" 2>/dev/null | field Status | awk '{print $1}')"
-  case "$result" in
-    DONE) notify "Agent team: $name" "$task bitti. Planner'a \"kontrol et\" diyebilirsin." ;;
-    WAITING_CEO) notify "Agent team: $name" "$task seni bekliyor: hazır olunca projede claude açıp \"devam et\" de." ;;
-    BLOCKED) notify "Agent team: $name" "$task takıldı (BLOCKED). Planner'a \"kontrol et\" de." ;;
-    *) notify "Agent team: $name" "$task durdu (Status: ${result:-?}). Log: $run_log" ;;
-  esac
-  rm -rf "$lock"
-  trap - EXIT
+  # The run goes to the background so this pass (and the probes) end quickly; the lock holds the
+  # background pid until the run ends. launchd keeps it alive (AbandonProcessGroup).
+  (
+    trap 'rm -rf "$lock"' EXIT
+    (cd "$p" && AGENT_TEAM_WATCHER=1 nice -n 10 "$claude_bin" -p "yeni görev var") >> "$run_log" 2>&1
+    log "claude exited $? for $name $task"
+    git -C "$p" fetch --quiet origin "$branch" 2>/dev/null
+    result="$(git -C "$p" show "origin/$branch:$f" 2>/dev/null | field Status | awk '{print $1}')"
+    case "$result" in
+      DONE) notify "Agent team: $name" "$task bitti. Planner'a \"kontrol et\" diyebilirsin." ;;
+      WAITING_CEO) notify "Agent team: $name" "$task seni bekliyor: hazır olunca projede claude açıp \"devam et\" de." ;;
+      BLOCKED) notify "Agent team: $name" "$task takıldı (BLOCKED). Planner'a \"kontrol et\" de." ;;
+      *) notify "Agent team: $name" "$task durdu (Status: ${result:-?}). Log: $run_log" ;;
+    esac
+  ) </dev/null >/dev/null 2>&1 &
+  echo "$!" > "$lock/pid"
 }
 
 # --- probes: run the read-only scripts in $repo/probes (main only) that the Planner asks for
@@ -243,7 +246,7 @@ EOF
 }
 
 case "${1:-}" in
-  "") one_pass ;;
+  "") answer_probes; one_pass ;;
   probes) answer_probes ;;
   projects) projects ;;
   tasks) projects | while IFS= read -r p; do [ -d "$p/.git" ] && tasks "$p" | sed "s|^|$(basename "$p") |"; done ;;

@@ -38,8 +38,9 @@ echo ~/Projects/Android/ComAppAV >> ~/.claude/agent-team.projects
 ~/.claude/agent-team/bin/watch.sh status          # also: pause, resume
 ```
 
-Every 120 s launchd runs `bin/watch.sh`: it fetches each listed project (no tokens) and, if a task
-with `Status: NEW` sits on its own `Branch:`, starts `claude -p "yeni görev var"` there at low
+Every 60 s launchd runs `bin/AgentTeam` (listed under Login Items as "AgentTeam"), which runs
+`bin/watch.sh`: it answers probe requests, then it fetches each listed project (no tokens) and, if a task
+with `Status: NEW` sits on its own `Branch:`, starts `claude -p "yeni görev var"` there in the background at low
 priority. One task at a time on the Mac; macOS notifications when a task starts, ends, waits for
 you or blocks, and when an `IN_PROGRESS` task seems stuck (never resumed by itself). With
 `brew install terminal-notifier` a click on a notification opens the log. A project
@@ -49,7 +50,7 @@ Remove: `install.sh --remove-watcher`. Tests: `test/watch.test.sh`.
 
 ## Probes (command output for the Planner)
 
-A second launchd job (`watch.sh probes`, every 60 s) answers the Planner's requests on the
+The same watcher answers the Planner's requests on the
 `probes` branch with the output of a read-only script from `probes/` on `main`, so the CEO does not
 copy command output by hand. Details and the list: `probes/README.md`.
 

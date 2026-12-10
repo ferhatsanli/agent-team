@@ -4,13 +4,19 @@
 set -uo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
-watch="$repo/bin/watch.sh"
+watch_bin="$repo/bin/AgentTeam"
+watch() { # run like launchd does, then wait for a background task run to end
+  "$watch_bin" "$@"
+  local _
+  for _ in $(seq 100); do [ -f "$AGENT_TEAM_STATE/lock/task" ] || break; sleep 0.1; done
+}
 fails=0
 
 setup() {
   tmp="$(mktemp -d)"
   export HOME="$tmp/home" AGENT_TEAM_STATE="$tmp/state" AGENT_TEAM_LOGS="$tmp/logs"
   export AGENT_TEAM_PROJECTS="$tmp/projects" CLAUDE_BIN="$tmp/fake-claude" AGENT_TEAM_STUCK_MINUTES=90
+  export AGENT_TEAM_PROBES_URL="$tmp/no-team.git"   # no probes unless a test sets one
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
   mkdir -p "$HOME"
   git init -q --bare -b main "$tmp/origin.git"
@@ -52,56 +58,56 @@ check() { # check <name> <condition...>
 
 # 1. A NEW task on its own branch starts claude once and reports DONE.
 setup; add_task feat/x NEW
-"$watch"
+watch
 check "new task starts claude" [ "$(calls)" = 1 ]
 check "claude gets the PM prompt and watcher flag" grep -q "yeni görev var watcher=1" "$tmp/claude-calls"
 check "done is reported" grep -q "0001-test bitti" "$AGENT_TEAM_LOGS/watcher.log"
 check "lock released" [ ! -d "$AGENT_TEAM_STATE/lock" ]
-"$watch"
+watch
 check "a DONE task is not started again" [ "$(calls)" = 1 ]
 
 # 2. A NEW copy on another branch does not count; only the task's own Branch does.
 setup; add_task feat/x DONE; add_task main NEW feat/x
-"$watch"
+watch
 check "copy on a foreign branch ignored" [ "$(calls)" = 0 ]
 
 # 3. Paused: nothing starts; resume starts it.
 setup; add_task feat/x NEW
-"$watch" pause >/dev/null; "$watch"
+watch pause >/dev/null; watch
 check "paused starts nothing" [ "$(calls)" = 0 ]
-check "status says paused" bash -c "'$watch' status | grep -q '^paused'"
-"$watch" resume >/dev/null; "$watch"
+check "status says paused" bash -c "'$watch_bin' status | grep -q '^paused'"
+watch resume >/dev/null; watch
 check "resume starts the task" [ "$(calls)" = 1 ]
 
 # 4. Uncommitted changes in the project: wait and tell once.
 setup; add_task feat/x NEW
 echo x > "$tmp/proj/scratch.txt"
-"$watch"; "$watch"
+watch; watch
 check "dirty project not started" [ "$(calls)" = 0 ]
 check "dirty told once" [ "$(notes | grep -c "commit'lenmemiş")" = 1 ]
-rm "$tmp/proj/scratch.txt"; "$watch"
+rm "$tmp/proj/scratch.txt"; watch
 check "clean again starts it" [ "$(calls)" = 1 ]
 
 # 5. A live lock blocks; a dead one is removed.
 setup; add_task feat/x NEW
 mkdir -p "$AGENT_TEAM_STATE/lock"; sleep 300 & live=$!; echo "$live" > "$AGENT_TEAM_STATE/lock/pid"
-"$watch"
+watch
 check "live lock blocks" [ "$(calls)" = 0 ]
 kill "$live"; wait "$live" 2>/dev/null
-"$watch"
+watch
 check "dead lock removed and task started" [ "$(calls)" = 1 ]
 
 # 6. IN_PROGRESS with no running task for a long time: tell once, do not start.
 setup; add_task feat/x IN_PROGRESS
 export AGENT_TEAM_STUCK_MINUTES=0
-"$watch"; "$watch"
+watch; watch
 check "stuck task not started" [ "$(calls)" = 0 ]
 check "stuck told once" [ "$(notes | grep -c 'yarıda kalmış')" = 1 ]
 
 # 7. A project folder that does not exist is reported, others still work.
 setup; add_task feat/x NEW
 printf '%s\n%s\n' "$tmp/missing" "$tmp/proj" > "$AGENT_TEAM_PROJECTS"
-"$watch"
+watch
 check "missing folder reported" grep -q "bulunamadı" "$AGENT_TEAM_LOGS/watcher.log"
 check "next project still runs" [ "$(calls)" = 1 ]
 
@@ -120,7 +126,7 @@ echo "git-log proj HEAD 3" > "$tmp/planner/requests/5-log.txt"
 echo "git-status -C/etc" > "$tmp/planner/requests/6-dash.txt"
 git -C "$tmp/planner" add -A && git -C "$tmp/planner" commit -qm req && git -C "$tmp/planner" push -q origin probes
 export AGENT_TEAM_PROBES_URL="$tmp/team.git"
-"$watch" probes
+watch probes
 git -C "$tmp/planner" pull -q origin probes
 r="$tmp/planner/results"
 check "probe answered and pushed" grep -q "^exit: 0" "$r/1-status.txt"
@@ -132,9 +138,20 @@ check "leading '-' refused" grep -q "^exit: refused" "$r/6-dash.txt"
 check "script from the probes branch never runs" [ ! -e "$tmp/pwned" ]
 check "refusal lists the probes" grep -q "git-status" "$r/2-unknown.txt"
 before="$(git -C "$tmp/team.git" rev-parse probes)"
-"$watch" probes
+watch probes
 check "answered requests are not run again" [ "$(git -C "$tmp/team.git" rev-parse probes)" = "$before" ]
-unset AGENT_TEAM_PROBES_URL
+
+# 9. The launchd pass ends at once; the task runs on in the background and holds the lock.
+setup; add_task feat/x NEW
+sed -i.bak '2i sleep 2' "$CLAUDE_BIN" && rm -f "$CLAUDE_BIN.bak"
+"$watch_bin"
+check "pass returned while the task runs" [ -f "$AGENT_TEAM_STATE/lock/task" ]
+check "lock holds a live background pid" kill -0 "$(cat "$AGENT_TEAM_STATE/lock/pid")"
+"$watch_bin"
+check "no second start while it runs" [ "$(calls)" = 0 ]
+watch
+check "background run finished and was reported" grep -q "0001-test bitti" "$AGENT_TEAM_LOGS/watcher.log"
+check "it ran once" [ "$(calls)" = 1 ]
 
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

@@ -6,7 +6,7 @@
 # Never deletes anything: an existing real file is moved aside to <name>.md.bak-<date>.
 #
 #   install.sh                  links only
-#   install.sh --watcher        links, plus the launchd watcher (bin/watch.sh every 120 s)
+#   install.sh --watcher        links, plus the launchd watcher (bin/AgentTeam every 60 s: probes, tasks)
 #   install.sh --remove-watcher stops and removes the watcher (links stay)
 set -euo pipefail
 
@@ -14,7 +14,7 @@ repo="$(cd "$(dirname "$0")" && pwd)"
 agents_dir="$HOME/.claude/agents"
 label="agent-team.watcher"
 plist="$HOME/Library/LaunchAgents/$label.plist"
-probes_label="agent-team.probes"
+probes_label="agent-team.probes"   # old, removed by --watcher
 probes_plist="$HOME/Library/LaunchAgents/$probes_label.plist"
 logs="$HOME/Library/Logs/agent-team"
 projects_file="$HOME/.claude/agent-team.projects"
@@ -41,9 +41,7 @@ remove_watcher() {
   echo "watcher removed"
 }
 
-write_plist() { # write_plist <label> <file> <seconds> <watch.sh argument or "">
-  local arg=""
-  [ -n "$4" ] && arg="<string>$4</string>"
+write_plist() { # write_plist <label> <file> <seconds>
   cat > "$2" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -51,12 +49,13 @@ write_plist() { # write_plist <label> <file> <seconds> <watch.sh argument or "">
 <dict>
   <key>Label</key><string>$1</string>
   <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>$(xml "$repo/bin/watch.sh")</string>$arg</array>
+  <array><string>$(xml "$repo/bin/AgentTeam")</string></array>
   <key>StartInterval</key><integer>$3</integer>
   <key>RunAtLoad</key><true/>
   <key>ProcessType</key><string>Background</string>
   <key>LowPriorityIO</key><true/>
   <key>Nice</key><integer>10</integer>
+  <key>AbandonProcessGroup</key><true/>
   <key>StandardOutPath</key><string>$(xml "$logs/launchd-$1.log")</string>
   <key>StandardErrorPath</key><string>$(xml "$logs/launchd-$1.log")</string>
   <key>EnvironmentVariables</key>
@@ -88,9 +87,11 @@ install_watcher() {
     [ -n "$value" ] && env_entries="$env_entries    <key>$name</key><string>$(xml "$value")</string>
 "
   done
-  write_plist "$label" "$plist" 120 ""
-  write_plist "$probes_label" "$probes_plist" 60 probes
-  echo "watcher installed: tasks every 120 s, probes every 60 s, logs in $logs"
+  # older installs had a second job for the probes
+  launchctl bootout "gui/$(id -u)/$probes_label" 2>/dev/null || true
+  rm -f "$probes_plist"
+  write_plist "$label" "$plist" 60
+  echo "watcher installed: every 60 s (probes, then tasks), logs in $logs"
   command -v terminal-notifier >/dev/null 2>&1 ||
     echo "tip: brew install terminal-notifier (a click on a notification then opens the log)"
 }
@@ -105,7 +106,7 @@ mkdir -p "$agents_dir"
 for agent in "$repo"/agents/*.md; do
   link "$agent" "$agents_dir/$(basename "$agent")"
 done
-chmod +x "$repo/bin/ask.sh" "$repo/bin/watch.sh"
+chmod +x "$repo/bin/ask.sh" "$repo/bin/watch.sh" "$repo/bin/AgentTeam"
 
 if [ "${1:-}" = "--watcher" ]; then
   install_watcher

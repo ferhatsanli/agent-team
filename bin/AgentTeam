@@ -1,0 +1,3 @@
+#!/bin/bash
+# What launchd runs every 60 s. Named so that macOS lists the background item as "AgentTeam".
+exec /bin/bash "$(cd "$(dirname "$0")" && pwd)/watch.sh" "$@"
