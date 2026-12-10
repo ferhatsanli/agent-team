@@ -1,0 +1,17 @@
+probe: watcher-log 8
+time: 2026-12-10 14:14:56 CET
+exit: 0
+---
+active
+running: none
+projects (/Users/ferhatsanli/.claude/agent-team.projects):
+  /Users/ferhatsanli/Projects/Android/ComAppAV
+---
+2026-12-10 14:11:41 start: ComAppAV 0003-wear-main-screen (wear-app), log /Users/ferhatsanli/Library/Logs/agent-team/ComAppAV-0003-wear-main-screen-20261210-141141.log
+2026-12-10 14:11:41 notify: Agent team: ComAppAV: 0003-wear-main-screen başladı.
+2026-12-10 14:11:48 claude exited 1 for ComAppAV 0003-wear-main-screen
+2026-12-10 14:11:49 notify: Agent team: ComAppAV: 0003-wear-main-screen başlamadı: Claude girişi gerekli (claude setup-token, README). Yeniden denemez.
+2026-12-10 14:13:52 start: ComAppAV 0003-wear-main-screen (wear-app), log /Users/ferhatsanli/Library/Logs/agent-team/ComAppAV-0003-wear-main-screen-20261210-141352.log
+2026-12-10 14:13:52 notify: Agent team: ComAppAV: 0003-wear-main-screen başladı.
+2026-12-10 14:14:25 claude exited 0 for ComAppAV 0003-wear-main-screen
+2026-12-10 14:14:26 notify: Agent team: ComAppAV: 0003-wear-main-screen başlamadı, yeniden denemez. Log: /Users/ferhatsanli/Library/Logs/agent-team/ComAppAV-0003-wear-main-screen-20261210-141352.log
