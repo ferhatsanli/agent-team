@@ -160,7 +160,7 @@ printf '#!/bin/bash\necho "$PWD" >> "$AGENT_TEAM_STATE/../claude-calls"\necho "F
 watch; watch; watch
 check "failed start not retried" [ "$(calls)" = 1 ]
 check "sign-in problem named" grep -q "Claude girişi gerekli" "$AGENT_TEAM_LOGS/watcher.log"
-add_task feat/x NEW    # the Planner pushes the task again: a new commit
+sleep 1; add_task feat/x NEW    # the Planner pushes the task again: a new commit (new time, new sha)
 watch
 check "retried after the task branch changed" [ "$(calls)" = 2 ]
 
