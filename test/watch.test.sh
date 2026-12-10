@@ -187,5 +187,15 @@ watch
 check "dirty tree on the task branch starts" [ "$(calls)" = 1 ]
 check "PM told to keep the uncommitted work" grep -q "keep them and continue" "$tmp/claude-calls"
 
+# 13. A folder Claude Code has not trusted yet is not started (its settings would be ignored).
+setup; add_task feat/x NEW
+printf '{"projects":{"%s":{"hasTrustDialogAccepted":false}}}' "$tmp/proj" > "$HOME/.claude.json"
+watch; watch
+check "untrusted folder not started" [ "$(calls)" = 0 ]
+check "untrusted told once" [ "$(notes | grep -c 'trust onayı')" = 1 ]
+printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "$tmp/proj" > "$HOME/.claude.json"
+watch
+check "trusted folder starts by itself" [ "$(calls)" = 1 ]
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

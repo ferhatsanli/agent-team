@@ -121,6 +121,18 @@ check_stuck() {
     "$(basename "$f" .md) yarıda kalmış olabilir. Devam için projede claude açıp \"devam et\" de."
 }
 
+# trusted <project>: Claude Code ignores a project's .claude/settings.json (its allowed commands)
+# until the folder is trusted once in an interactive session. Unknown means trusted.
+trusted() {
+  [ -f "$HOME/.claude.json" ] && command -v python3 >/dev/null 2>&1 || return 0
+  python3 -I -c 'import json, os, sys
+try:
+    d = json.load(open(os.path.expanduser("~/.claude.json")))
+except Exception:
+    sys.exit(0)
+sys.exit(0 if d.get("projects", {}).get(sys.argv[1], {}).get("hasTrustDialogAccepted") else 1)' "$1"
+}
+
 run_task() { # run_task <project> <task file> <branch> [resume]
   local p="$1" f="$2" branch="$3" mode="${4:-}" name task run_log sha prompt current
   name="$(basename "$p")"
@@ -128,6 +140,12 @@ run_task() { # run_task <project> <task file> <branch> [resume]
   current="$(git -C "$p" rev-parse --abbrev-ref HEAD 2>/dev/null)"
   prompt="yeni görev var: $f on branch $branch"
   [ "$mode" = resume ] && prompt="devam et: $f on branch $branch (the last run stopped at the Claude usage limit)"
+  if ! trusted "$p"; then
+    notify_once "untrusted-$name" "Agent team: $name" \
+      "$task bekliyor: bu klasörde bir kere claude açıp trust onayı ver, sonra kendisi başlar."
+    return 0
+  fi
+  rm -f "$state/reported/untrusted-$name"
   if [ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]; then
     # Uncommitted changes on the task's own branch are the work of an earlier stopped run of
     # this task: hand them to the PM. On any other branch they are someone else's: wait.
