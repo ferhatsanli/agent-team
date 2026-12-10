@@ -1,0 +1,6 @@
+probe: task-log ComAppAV 0003 40
+time: 2026-12-10 14:07:39 CET
+exit: 0
+---
+ComAppAV-0003-wear-main-screen-20261210-140636.log
+Failed to authenticate: this login reached its time limit and cannot be renewed. Run `claude auth login` to sign in again, or use `claude setup-token` and set CLAUDE_CODE_OAUTH_TOKEN for unattended jobs
