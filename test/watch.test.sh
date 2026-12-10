@@ -165,5 +165,27 @@ sleep 1; add_task feat/x NEW    # the Planner pushes the task again: a new commi
 watch
 check "retried after the task branch changed" [ "$(calls)" = 2 ]
 
+# 11. Usage limit: told once, retried by itself after the wait (also mid-task), with "devam et".
+setup; add_task feat/x NEW
+export AGENT_TEAM_LIMIT_RETRY_MINUTES=0
+# shellcheck disable=SC2016
+printf '#!/bin/bash\necho "$PWD $*" >> "$AGENT_TEAM_STATE/../claude-calls"\necho "You have hit your 5-hour limit · resets 6:20pm (Europe/Amsterdam)"\nexit 1\n' > "$CLAUDE_BIN"
+watch
+check "limit told" grep -q "limiti doldu (resets 6:20pm)" "$AGENT_TEAM_LOGS/watcher.log"
+watch
+check "retried with devam et" grep -q "devam et: .ai/tasks/0001-test.md" "$tmp/claude-calls"
+check "limit told only once" [ "$(notes | grep -c 'limiti doldu')" = 1 ]
+export AGENT_TEAM_LIMIT_RETRY_MINUTES=15
+watch
+check "no retry before the wait is over" [ "$(calls)" = 2 ]
+
+# 12. Uncommitted work on the task's own branch is handed to the PM; elsewhere it waits.
+setup; add_task feat/x NEW
+git -C "$tmp/proj" checkout -q feat/x
+echo partial > "$tmp/proj/partial.txt"
+watch
+check "dirty tree on the task branch starts" [ "$(calls)" = 1 ]
+check "PM told to keep the uncommitted work" grep -q "keep them and continue" "$tmp/claude-calls"
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

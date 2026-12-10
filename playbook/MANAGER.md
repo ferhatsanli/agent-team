@@ -21,6 +21,9 @@ Turkish, never with the "–" character. How the team works: `TEAM.md` next to t
 5. Resuming a task that is already `IN_PROGRESS` or `WAITING_CEO` ("devam et"): the round is
    the highest number in `.ai/reports/NNNN-*`. If that round has a developer report but no tester
    report, start the loop at step 3 (tester); otherwise start the next round at step 1.
+6. The message says the tree has uncommitted changes from an earlier stopped run of this task
+   (the run hit the usage limit): keep them. Set the status if it is still NEW, then hand the
+   developer the task with the note "continue from the uncommitted changes in the tree".
 
 Started by the watcher (`claude -p`, `AGENT_TEAM_WATCHER=1`): nobody reads the terminal and you
 cannot ask. Where you would ask the CEO, set `Status: BLOCKED` with the question on the

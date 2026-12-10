@@ -26,6 +26,7 @@ projects_file="${AGENT_TEAM_PROJECTS:-$HOME/.claude/agent-team.projects}"
 logs="${AGENT_TEAM_LOGS:-$HOME/Library/Logs/agent-team}"
 claude_bin="${CLAUDE_BIN:-claude}"
 stuck_minutes="${AGENT_TEAM_STUCK_MINUTES:-90}"
+limit_retry_minutes="${AGENT_TEAM_LIMIT_RETRY_MINUTES:-15}"
 lock="$state/lock"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 
@@ -120,14 +121,22 @@ check_stuck() {
     "$(basename "$f" .md) yarıda kalmış olabilir. Devam için projede claude açıp \"devam et\" de."
 }
 
-run_task() { # run_task <project> <task file> <branch>
-  local p="$1" f="$2" branch="$3" name task run_log sha
+run_task() { # run_task <project> <task file> <branch> [resume]
+  local p="$1" f="$2" branch="$3" mode="${4:-}" name task run_log sha prompt current
   name="$(basename "$p")"
   task="$(basename "$f" .md)"
+  current="$(git -C "$p" rev-parse --abbrev-ref HEAD 2>/dev/null)"
+  prompt="yeni görev var: $f on branch $branch"
+  [ "$mode" = resume ] && prompt="devam et: $f on branch $branch (the last run stopped at the Claude usage limit)"
   if [ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]; then
-    notify_once "dirty-$name-$task" "Agent team: $name" \
-      "$task bekliyor: projede commit'lenmemiş değişiklik var, temizleyince başlar."
-    return 0
+    # Uncommitted changes on the task's own branch are the work of an earlier stopped run of
+    # this task: hand them to the PM. On any other branch they are someone else's: wait.
+    if [ "$current" != "$branch" ]; then
+      notify_once "dirty-$name-$task" "Agent team: $name" \
+        "$task bekliyor: projede commit'lenmemiş değişiklik var, temizleyince başlar."
+      return 0
+    fi
+    prompt="$prompt. Uncommitted changes in the tree are from an earlier stopped run of this task: keep them and continue from them."
   fi
   rm -f "$state/reported/dirty-$name-$task"
 
@@ -143,19 +152,25 @@ run_task() { # run_task <project> <task file> <branch>
   # background pid until the run ends. launchd keeps it alive (AbandonProcessGroup).
   (
     trap 'rm -rf "$lock"' EXIT
-    (cd "$p" && AGENT_TEAM_WATCHER=1 nice -n 10 "$claude_bin" -p "yeni görev var: $f on branch $branch") >> "$run_log" 2>&1
+    (cd "$p" && AGENT_TEAM_WATCHER=1 nice -n 10 "$claude_bin" -p "$prompt") >> "$run_log" 2>&1
     log "claude exited $? for $name $task"
     git -C "$p" fetch --quiet origin "$branch" 2>/dev/null
     result="$(git -C "$p" show "origin/$branch:$f" 2>/dev/null | field Status | awk '{print $1}')"
+    if grep -q "hit your .*limit" "$run_log"; then
+      # Usage limit: the watcher retries by itself every $limit_retry_minutes min (NEW or IN_PROGRESS)
+      [ -e "$state/reported/limit-$name-$task" ] ||
+        notify "Agent team: $name" "$task: Claude kullanım limiti doldu ($(grep -o 'resets [^(]*' "$run_log" | head -n 1 | sed 's/[[:space:]]*$//')). Limit açılınca kendisi devam eder."
+      date +%s > "$state/reported/limit-$name-$task"
+      exit 0
+    fi
+    rm -f "$state/reported/limit-$name-$task"
     case "$result" in
       DONE) notify "Agent team: $name" "$task bitti. Planner'a \"kontrol et\" diyebilirsin." ;;
       WAITING_CEO) notify "Agent team: $name" "$task seni bekliyor: hazır olunca projede claude açıp \"devam et\" de." ;;
       BLOCKED) notify "Agent team: $name" "$task takıldı (BLOCKED). Planner'a \"kontrol et\" de." ;;
       NEW)
         touch "$state/reported/failed-$name-$task-$sha"
-        if grep -q "hit your .*limit" "$run_log"; then
-          notify "Agent team: $name" "$task: Claude kullanım limiti doldu ($(grep -o 'resets [^(]*' "$run_log" | head -n 1)). Sonra projede claude açıp \"devam et\" de."
-        elif grep -q "Failed to authenticate\|claude auth login\|setup-token" "$run_log"; then
+        if grep -q "Failed to authenticate\|claude auth login\|setup-token" "$run_log"; then
           notify "Agent team: $name" "$task başlamadı: Claude girişi gerekli (claude setup-token, README). Yeniden denemez."
         else
           notify "Agent team: $name" "$task başlamadı, yeniden denemez. Log: $run_log"
@@ -238,7 +253,7 @@ one_pass() {
   fi
   lock_alive && return 0
 
-  local p f branch status found=""
+  local p f branch status mode limit found=""
   while IFS= read -r p; do
     if [ ! -d "$p/.git" ]; then
       notify_once "missing-$(echo "$p" | tr '/' '_')" "Agent team" "Proje klasörü bulunamadı: $p"
@@ -247,11 +262,17 @@ one_pass() {
     git -C "$p" fetch --quiet --prune origin 2>>"$logs/watcher.log" || { log "fetch failed: $p"; continue; }
     while read -r f branch status; do
       case "$status" in
-        NEW)
+        NEW|IN_PROGRESS)
+          limit="$state/reported/limit-$(basename "$p")-$(basename "$f" .md)"
+          if [ -e "$limit" ]; then   # stopped at the usage limit: retry when the wait is over
+            [ $(( $(date +%s) - $(cat "$limit") )) -ge $(( limit_retry_minutes * 60 )) ] &&
+              [ -z "$found" ] && found="$p|$f|$branch|resume"
+            continue
+          fi
+          if [ "$status" = IN_PROGRESS ]; then check_stuck "$p" "$f" "$branch"; continue; fi
           # a start that left the task NEW is not retried until the task's branch changes
           [ -e "$state/reported/failed-$(basename "$p")-$(basename "$f" .md)-$(git -C "$p" rev-parse "origin/$branch")" ] && continue
           [ -z "$found" ] && found="$p|$f|$branch" ;;
-        IN_PROGRESS) check_stuck "$p" "$f" "$branch" ;;
       esac
     done <<EOF
 $(tasks "$p")
@@ -262,10 +283,10 @@ $(projects)
 EOF
 
   [ -n "$found" ] || return 0
-  IFS='|' read -r p f branch <<EOF
+  IFS='|' read -r p f branch mode <<EOF
 $found
 EOF
-  run_task "$p" "$f" "$branch"
+  run_task "$p" "$f" "$branch" "$mode"
 }
 
 case "${1:-}" in
