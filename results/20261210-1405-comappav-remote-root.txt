@@ -1,0 +1,26 @@
+probe: git-ls ComAppAV origin/public-release
+time: 2026-12-10 14:02:15 CET
+exit: 0
+---
+.ai
+.claude
+.firebaserc
+.github
+.gitignore
+.idea
+CLAUDE.md
+app
+build.gradle.kts
+database.rules.json
+docs
+firebase.json
+gradle.properties
+gradle
+gradlew
+gradlew.bat
+package-lock.json
+package.json
+plans
+settings.gradle.kts
+tests
+tools

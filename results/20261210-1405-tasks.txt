@@ -1,0 +1,7 @@
+probe: tasks
+time: 2026-12-10 14:02:18 CET
+exit: 0
+---
+ComAppAV .ai/tasks/0001-wear-phase-0-1.md wear-app DONE
+ComAppAV .ai/tasks/0002-wear-signin-and-shared.md wear-app DONE
+ComAppAV .ai/tasks/0003-wear-main-screen.md wear-app NEW

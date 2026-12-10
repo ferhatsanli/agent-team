@@ -1,0 +1,11 @@
+probe: git-status ComAppAV
+time: 2026-12-10 14:02:17 CET
+exit: 0
+---
+## public-release...origin/public-release [behind 2]
+--- last commits
+8b8524b ADB card: address on top, then two steps, Pair and Connect, changed only by buttons (2.19.0)
+1124f8f Rules test: phone.local is a valid name now; refuse an underscore instead
+b436744 ADB card: Custom IP takes a Tailscale MagicDNS name too (2.18.0)
+c56224c Merge pull request #6 from ferhatsanli/agent-team-migrate
+73a53d7 Use the shared agent-team repo: drop the in-repo agents and playbook, point CLAUDE.md to ~/.claude/agent-team
