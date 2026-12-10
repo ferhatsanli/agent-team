@@ -28,3 +28,5 @@ Updates: `git -C ~/Projects/agent-team pull`. Nothing else to run.
 3. Tasks arrive in `.ai/tasks/`; open `claude` in the project and say "yeni görev var".
 
 Formats and flow: `playbook/TEAM.md`.
+
+Watch the team work (optional, read-only): `dashboard/run.sh`, see `dashboard/README.md`.
