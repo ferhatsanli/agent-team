@@ -25,8 +25,25 @@ Updates: `git -C ~/Projects/agent-team pull`. Nothing else to run.
    "Project Manager: follow ~/.claude/agent-team/playbook/MANAGER.md".
 2. The project's `.claude/settings.json` allows the build, test, adb, git and
    `~/.claude/agent-team/bin/ask.sh` commands the team needs.
-3. Tasks arrive in `.ai/tasks/`; open `claude` in the project and say "yeni görev var".
+3. Tasks arrive in `.ai/tasks/`; the watcher starts them, or open `claude` in the project and
+   say "yeni görev var".
 
 Formats and flow: `playbook/TEAM.md`.
+
+## Watcher (tasks start by themselves)
+
+```bash
+~/Projects/agent-team/install.sh --watcher        # once, from a terminal where `claude` works
+echo ~/Projects/Android/ComAppAV >> ~/.claude/agent-team.projects
+~/.claude/agent-team/bin/watch.sh status          # also: pause, resume
+```
+
+Every 120 s launchd runs `bin/watch.sh`: it fetches each listed project (no tokens) and, if a task
+with `Status: NEW` sits on its own `Branch:`, starts `claude -p "yeni görev var"` there at low
+priority. One task at a time on the Mac; macOS notifications when a task starts, ends, waits for
+you or blocks, and when an `IN_PROGRESS` task seems stuck (never resumed by itself). A project
+with uncommitted changes waits. Logs: `~/Library/Logs/agent-team/`. In headless mode only the
+commands allowed in the project's `.claude/settings.json` run.
+Remove: `install.sh --remove-watcher`. Tests: `test/watch.test.sh`.
 
 Watch the team work (optional, read-only): `dashboard/run.sh`, see `dashboard/README.md`.

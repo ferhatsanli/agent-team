@@ -4,11 +4,18 @@
 #   ~/.claude/agents/<name>.md  -> agents/<name>.md
 # Safe to run again (after a git pull nothing needs re-running; the links follow the repo).
 # Never deletes anything: an existing real file is moved aside to <name>.md.bak-<date>.
+#
+#   install.sh                  links only
+#   install.sh --watcher        links, plus the launchd watcher (bin/watch.sh every 120 s)
+#   install.sh --remove-watcher stops and removes the watcher (links stay)
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")" && pwd)"
 agents_dir="$HOME/.claude/agents"
-mkdir -p "$agents_dir"
+label="agent-team.watcher"
+plist="$HOME/Library/LaunchAgents/$label.plist"
+logs="$HOME/Library/Logs/agent-team"
+projects_file="$HOME/.claude/agent-team.projects"
 
 link() { # link <target> <link path>
   if [ -L "$2" ]; then
@@ -21,10 +28,75 @@ link() { # link <target> <link path>
   echo "linked: $2"
 }
 
+xml() { # escape text for the plist
+  printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
+}
+
+remove_watcher() {
+  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  rm -f "$plist"
+  echo "watcher removed"
+}
+
+install_watcher() {
+  local claude_bin env_entries="" name value
+  claude_bin="$(command -v claude || true)"
+  if [ -z "$claude_bin" ]; then
+    echo "claude not found in PATH; open a terminal where 'claude' works and run this again" >&2
+    exit 1
+  fi
+  mkdir -p "$HOME/Library/LaunchAgents" "$logs"
+  if [ ! -f "$projects_file" ]; then
+    printf '%s\n' "# One project folder per line. The watcher starts new tasks in these, in this order." > "$projects_file"
+    echo "created: $projects_file (add your project folders)"
+  fi
+  # launchd starts with an almost empty environment: keep what builds and claude need.
+  for name in PATH JAVA_HOME ANDROID_HOME ANDROID_SDK_ROOT LANG; do
+    value="${!name:-}"
+    [ -n "$value" ] && env_entries="$env_entries    <key>$name</key><string>$(xml "$value")</string>
+"
+  done
+  cat > "$plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$label</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>$(xml "$repo/bin/watch.sh")</string></array>
+  <key>StartInterval</key><integer>120</integer>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+  <key>StandardOutPath</key><string>$(xml "$logs/launchd.log")</string>
+  <key>StandardErrorPath</key><string>$(xml "$logs/launchd.log")</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>CLAUDE_BIN</key><string>$(xml "$claude_bin")</string>
+$env_entries  </dict>
+</dict>
+</plist>
+PLIST
+  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$plist"
+  echo "watcher installed: every 120 s, logs in $logs"
+}
+
+if [ "${1:-}" = "--remove-watcher" ]; then
+  remove_watcher
+  exit 0
+fi
+
 link "$repo" "$HOME/.claude/agent-team"
+mkdir -p "$agents_dir"
 for agent in "$repo"/agents/*.md; do
   link "$agent" "$agents_dir/$(basename "$agent")"
 done
-chmod +x "$repo/bin/ask.sh"
+chmod +x "$repo/bin/ask.sh" "$repo/bin/watch.sh"
+
+if [ "${1:-}" = "--watcher" ]; then
+  install_watcher
+fi
 
 echo "Done. Test a dialog: ~/.claude/agent-team/bin/ask.sh --info \"Agent team ready\""

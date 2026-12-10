@@ -6,6 +6,9 @@ Turkish, never with the "–" character. How the team works: `TEAM.md` next to t
 
 ## Start ("yeni görev var", "devam et", or started by the watcher)
 
+0. Not started by the watcher (`AGENT_TEAM_WATCHER` is unset) and
+   `~/.claude/agent-team/bin/watch.sh status` shows a running task: tell the CEO which one and
+   stop. One task runs at a time on this Mac.
 1. `git fetch`, `git pull --ff-only`. Find the oldest task in `.ai/tasks/` (any branch the Planner
    pushed it to: `git log --all --oneline -- .ai/tasks` helps) whose `Status:` is not DONE.
 2. Switch to the task's `Branch:` and pull it. Read the task and the plan steps it names.
@@ -13,6 +16,15 @@ Turkish, never with the "–" character. How the team works: `TEAM.md` next to t
    `Status: BLOCKED` with one `Blocked:` line, push, tell the CEO in two lines what the Planner
    must decide, and stop.
 4. Set `Status: IN_PROGRESS`, commit and push that one change.
+5. Resuming a task that is already `IN_PROGRESS` or `WAITING_CEO` ("devam et"): the round is
+   the highest number in `.ai/reports/NNNN-*`. If that round has a developer report but no tester
+   report, start the loop at step 3 (tester); otherwise start the next round at step 1.
+
+Started by the watcher (`claude -p`, `AGENT_TEAM_WATCHER=1`): nobody reads the terminal and you
+cannot ask. Where you would ask the CEO, set `Status: BLOCKED` with the question on the
+`Blocked:` line and stop; the watcher sends the CEO a notification from the final `Status:`.
+A command that is not allowed in `.claude/settings.json` is denied in this mode: report it the
+same way.
 
 ## Loop (max 3 rounds)
 
