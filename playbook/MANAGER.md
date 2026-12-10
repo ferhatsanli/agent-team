@@ -9,8 +9,10 @@ Turkish, never with the "–" character. How the team works: `TEAM.md` next to t
 0. Not started by the watcher (`AGENT_TEAM_WATCHER` is unset) and
    `~/.claude/agent-team/bin/watch.sh status` shows a running task: tell the CEO which one and
    stop. One task runs at a time on this Mac.
-1. `git fetch`, `git pull --ff-only`. Find the oldest task in `.ai/tasks/` (any branch the Planner
-   pushed it to: `git log --all --oneline -- .ai/tasks` helps) whose `Status:` is not DONE.
+1. `git fetch`. If the message names a task and a branch (the watcher does: "yeni görev var:
+   .ai/tasks/NNNN-slug.md on branch X"), that is the task. Otherwise find the oldest task in
+   `.ai/tasks/` on any branch (`git log --all --oneline -- .ai/tasks`) whose `Status:` is not
+   DONE; the current branch alone is not enough, tasks usually sit on their own branch.
 2. Switch to the task's `Branch:` and pull it. Read the task and the plan steps it names.
 3. If something blocks the start (missing file, unclear goal, conflicting decision), set
    `Status: BLOCKED` with one `Blocked:` line, push, tell the CEO in two lines what the Planner

@@ -143,7 +143,7 @@ run_task() { # run_task <project> <task file> <branch>
   # background pid until the run ends. launchd keeps it alive (AbandonProcessGroup).
   (
     trap 'rm -rf "$lock"' EXIT
-    (cd "$p" && AGENT_TEAM_WATCHER=1 nice -n 10 "$claude_bin" -p "yeni görev var") >> "$run_log" 2>&1
+    (cd "$p" && AGENT_TEAM_WATCHER=1 nice -n 10 "$claude_bin" -p "yeni görev var: $f on branch $branch") >> "$run_log" 2>&1
     log "claude exited $? for $name $task"
     git -C "$p" fetch --quiet origin "$branch" 2>/dev/null
     result="$(git -C "$p" show "origin/$branch:$f" 2>/dev/null | field Status | awk '{print $1}')"

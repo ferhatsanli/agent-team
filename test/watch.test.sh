@@ -60,7 +60,7 @@ check() { # check <name> <condition...>
 setup; add_task feat/x NEW
 watch
 check "new task starts claude" [ "$(calls)" = 1 ]
-check "claude gets the PM prompt and watcher flag" grep -q "yeni görev var watcher=1" "$tmp/claude-calls"
+check "claude gets the PM prompt and watcher flag" grep -q "yeni görev var: .ai/tasks/0001-test.md on branch feat/x watcher=1" "$tmp/claude-calls"
 check "done is reported" grep -q "0001-test bitti" "$AGENT_TEAM_LOGS/watcher.log"
 check "lock released" [ ! -d "$AGENT_TEAM_STATE/lock" ]
 watch
