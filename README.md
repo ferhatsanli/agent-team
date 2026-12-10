@@ -41,7 +41,8 @@ echo ~/Projects/Android/ComAppAV >> ~/.claude/agent-team.projects
 Every 120 s launchd runs `bin/watch.sh`: it fetches each listed project (no tokens) and, if a task
 with `Status: NEW` sits on its own `Branch:`, starts `claude -p "yeni görev var"` there at low
 priority. One task at a time on the Mac; macOS notifications when a task starts, ends, waits for
-you or blocks, and when an `IN_PROGRESS` task seems stuck (never resumed by itself). A project
+you or blocks, and when an `IN_PROGRESS` task seems stuck (never resumed by itself). With
+`brew install terminal-notifier` a click on a notification opens the log. A project
 with uncommitted changes waits. Logs: `~/Library/Logs/agent-team/`. In headless mode only the
 commands allowed in the project's `.claude/settings.json` run.
 Remove: `install.sh --remove-watcher`. Tests: `test/watch.test.sh`.

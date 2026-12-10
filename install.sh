@@ -81,6 +81,8 @@ PLIST
   launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$plist"
   echo "watcher installed: every 120 s, logs in $logs"
+  command -v terminal-notifier >/dev/null 2>&1 ||
+    echo "tip: brew install terminal-notifier (a click on a notification then opens the log)"
 }
 
 if [ "${1:-}" = "--remove-watcher" ]; then

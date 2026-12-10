@@ -29,9 +29,15 @@ mkdir -p "$state/reported" "$logs"
 
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$logs/watcher.log"; }
 
-# notify <title> <message>: macOS notification; text goes in as arguments, never into the script.
+# notify <title> <message>: macOS notification. With terminal-notifier (brew) a click opens
+# watcher.log; plain osascript notifications open Script Editor when clicked, so it is only
+# the fallback. Text goes in as arguments, never into a script.
 notify() {
   log "notify: $1: $2"
+  if command -v terminal-notifier >/dev/null 2>&1; then
+    terminal-notifier -title "$1" -message "$2" -group "agent-team-$RANDOM" \
+      -execute "open -a Console '$logs/watcher.log'" >/dev/null 2>&1 && return 0
+  fi
   command -v osascript >/dev/null 2>&1 || return 0
   osascript - "$1" "$2" <<'APPLESCRIPT' >/dev/null 2>&1
 on run argv
