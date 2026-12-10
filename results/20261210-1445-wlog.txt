@@ -1,0 +1,16 @@
+probe: watcher-log 6
+time: 2026-12-10 14:43:34 CET
+exit: 0
+---
+active
+running: /Users/ferhatsanli/Projects/Android/ComAppAV 0003-wear-main-screen 
+projects (/Users/ferhatsanli/.claude/agent-team.projects):
+  /Users/ferhatsanli/Projects/Android/ComAppAV
+  /Users/ferhatsanli/Projects/agent-team-dev
+---
+2026-12-10 14:38:47 notify: Agent team: agent-team-dev: 0001-dashboard-log-panel başladı.
+2026-12-10 14:39:50 claude exited 0 for agent-team-dev 0001-dashboard-log-panel
+2026-12-10 14:39:53 notify: Agent team: agent-team-dev: 0001-dashboard-log-panel başlamadı, yeniden denemez. Log: /Users/ferhatsanli/Library/Logs/agent-team/agent-team-dev-0001-dashboard-log-panel-20261210-143847.log
+2026-12-10 14:41:10 agent-team updated to 3b5753d
+2026-12-10 14:41:20 start: ComAppAV 0003-wear-main-screen (wear-app), log /Users/ferhatsanli/Library/Logs/agent-team/ComAppAV-0003-wear-main-screen-20261210-144120.log
+2026-12-10 14:41:20 notify: Agent team: ComAppAV: 0003-wear-main-screen başladı.
