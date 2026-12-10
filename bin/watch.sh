@@ -153,7 +153,9 @@ run_task() { # run_task <project> <task file> <branch>
       BLOCKED) notify "Agent team: $name" "$task takıldı (BLOCKED). Planner'a \"kontrol et\" de." ;;
       NEW)
         touch "$state/reported/failed-$name-$task-$sha"
-        if grep -q "Failed to authenticate\|claude auth login\|setup-token" "$run_log"; then
+        if grep -q "hit your .*limit" "$run_log"; then
+          notify "Agent team: $name" "$task: Claude kullanım limiti doldu ($(grep -o 'resets [^(]*' "$run_log" | head -n 1)). Sonra projede claude açıp \"devam et\" de."
+        elif grep -q "Failed to authenticate\|claude auth login\|setup-token" "$run_log"; then
           notify "Agent team: $name" "$task başlamadı: Claude girişi gerekli (claude setup-token, README). Yeniden denemez."
         else
           notify "Agent team: $name" "$task başlamadı, yeniden denemez. Log: $run_log"

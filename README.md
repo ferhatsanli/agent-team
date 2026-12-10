@@ -31,6 +31,12 @@ the watcher, `git -C ~/Projects/agent-team pull`.
 
 Formats and flow: `playbook/TEAM.md`.
 
+## Working on the team itself
+
+The team improves this repo too, in a second checkout so the live install (main) never changes
+under it: `git clone git@github.com:ferhatsanli/agent-team.git ~/Projects/agent-team-dev`, then
+add `~/Projects/agent-team-dev` to `~/.claude/agent-team.projects`. Rules: `CLAUDE.md`.
+
 ## Watcher (tasks start by themselves)
 
 ```bash
