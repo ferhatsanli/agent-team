@@ -46,6 +46,10 @@ you or blocks, and when an `IN_PROGRESS` task seems stuck (never resumed by itse
 `brew install terminal-notifier` a click on a notification opens the log. A project
 with uncommitted changes waits. Logs: `~/Library/Logs/agent-team/`. In headless mode only the
 commands allowed in the project's `.claude/settings.json` run.
+Sign-in for unattended runs (once; a normal login expires for headless use): run
+`claude setup-token`, then `security add-generic-password -a "$USER" -s agent-team-claude -w` and
+paste the token when asked. The watcher reads it from the login keychain; it is never in a file.
+A start that leaves the task `NEW` is reported once and retried only after the task changes.
 Remove: `install.sh --remove-watcher`. Tests: `test/watch.test.sh`.
 
 ## Probes (command output for the Planner)

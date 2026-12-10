@@ -153,5 +153,16 @@ watch
 check "background run finished and was reported" grep -q "0001-test bitti" "$AGENT_TEAM_LOGS/watcher.log"
 check "it ran once" [ "$(calls)" = 1 ]
 
+# 10. A run that leaves the task NEW (e.g. sign-in expired) is told once and not retried.
+setup; add_task feat/x NEW
+# shellcheck disable=SC2016
+printf '#!/bin/bash\necho "$PWD" >> "$AGENT_TEAM_STATE/../claude-calls"\necho "Failed to authenticate: run claude auth login" >&2\nexit 1\n' > "$CLAUDE_BIN"
+watch; watch; watch
+check "failed start not retried" [ "$(calls)" = 1 ]
+check "sign-in problem named" grep -q "Claude girişi gerekli" "$AGENT_TEAM_LOGS/watcher.log"
+add_task feat/x NEW    # the Planner pushes the task again: a new commit
+watch
+check "retried after the task branch changed" [ "$(calls)" = 2 ]
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

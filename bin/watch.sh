@@ -31,6 +31,16 @@ repo="$(cd "$(dirname "$0")/.." && pwd)"
 
 mkdir -p "$state/reported" "$logs"
 
+# Unattended runs sign in with a long-lived token (claude setup-token) kept in the login keychain,
+# never in a file: security add-generic-password -a "$USER" -s agent-team-claude -w
+if [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ] && command -v security >/dev/null 2>&1; then
+  if CLAUDE_CODE_OAUTH_TOKEN="$(security find-generic-password -s agent-team-claude -w 2>/dev/null)"; then
+    export CLAUDE_CODE_OAUTH_TOKEN
+  else
+    unset CLAUDE_CODE_OAUTH_TOKEN
+  fi
+fi
+
 log() { echo "$(date '+%Y-%m-%d %H:%M:%S') $*" >> "$logs/watcher.log"; }
 
 # notify <title> <message>: macOS notification. With terminal-notifier (brew) a click opens
@@ -111,7 +121,7 @@ check_stuck() {
 }
 
 run_task() { # run_task <project> <task file> <branch>
-  local p="$1" f="$2" branch="$3" name task run_log
+  local p="$1" f="$2" branch="$3" name task run_log sha
   name="$(basename "$p")"
   task="$(basename "$f" .md)"
   if [ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]; then
@@ -125,6 +135,7 @@ run_task() { # run_task <project> <task file> <branch>
   printf '%s\n%s\n' "$p" "$task" > "$lock/task"
   echo "$$" > "$lock/pid"                  # until the background run writes its own pid
 
+  sha="$(git -C "$p" rev-parse "origin/$branch")"
   run_log="$logs/$name-$task-$(date '+%Y%m%d-%H%M%S').log"
   log "start: $name $task ($branch), log $run_log"
   notify "Agent team: $name" "$task başladı."
@@ -140,6 +151,13 @@ run_task() { # run_task <project> <task file> <branch>
       DONE) notify "Agent team: $name" "$task bitti. Planner'a \"kontrol et\" diyebilirsin." ;;
       WAITING_CEO) notify "Agent team: $name" "$task seni bekliyor: hazır olunca projede claude açıp \"devam et\" de." ;;
       BLOCKED) notify "Agent team: $name" "$task takıldı (BLOCKED). Planner'a \"kontrol et\" de." ;;
+      NEW)
+        touch "$state/reported/failed-$name-$task-$sha"
+        if grep -q "Failed to authenticate\|claude auth login\|setup-token" "$run_log"; then
+          notify "Agent team: $name" "$task başlamadı: Claude girişi gerekli (claude setup-token, README). Yeniden denemez."
+        else
+          notify "Agent team: $name" "$task başlamadı, yeniden denemez. Log: $run_log"
+        fi ;;
       *) notify "Agent team: $name" "$task durdu (Status: ${result:-?}). Log: $run_log" ;;
     esac
   ) </dev/null >/dev/null 2>&1 &
@@ -227,7 +245,10 @@ one_pass() {
     git -C "$p" fetch --quiet --prune origin 2>>"$logs/watcher.log" || { log "fetch failed: $p"; continue; }
     while read -r f branch status; do
       case "$status" in
-        NEW) [ -z "$found" ] && found="$p|$f|$branch" ;;
+        NEW)
+          # a start that left the task NEW is not retried until the task's branch changes
+          [ -e "$state/reported/failed-$(basename "$p")-$(basename "$f" .md)-$(git -C "$p" rev-parse "origin/$branch")" ] && continue
+          [ -z "$found" ] && found="$p|$f|$branch" ;;
         IN_PROGRESS) check_stuck "$p" "$f" "$branch" ;;
       esac
     done <<EOF
