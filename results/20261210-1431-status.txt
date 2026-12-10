@@ -1,0 +1,24 @@
+probe: git-status ComAppAV
+time: 2026-12-10 14:30:31 CET
+exit: 0
+---
+## wear-app...origin/wear-app
+ M gradle/libs.versions.toml
+ M wear/build.gradle.kts
+ M wear/src/main/AndroidManifest.xml
+ M wear/src/main/java/com/ferhatsanli/comapp/wear/Computers.kt
+ M wear/src/main/java/com/ferhatsanli/comapp/wear/MainActivity.kt
+ M wear/src/main/res/values-nl/strings.xml
+ M wear/src/main/res/values-tr/strings.xml
+ M wear/src/main/res/values/strings.xml
+?? tools/strings/wear/power.py
+?? wear/src/main/java/com/ferhatsanli/comapp/wear/MainScreen.kt
+?? wear/src/main/java/com/ferhatsanli/comapp/wear/Ring.kt
+?? wear/src/main/java/com/ferhatsanli/comapp/wear/StatusRing.kt
+?? wear/src/main/java/com/ferhatsanli/comapp/wear/WatchCommands.kt
+--- last commits
+dde36ab Re-queue task 0003 for the watcher (the PM now gets the task's branch)
+ecb969b Re-queue task 0003 for the watcher (first starts failed on an expired headless sign-in)
+874d54e Task 0003: watch main screen (status ring, Ping, Power), plan Phase 2
+1ec2a83 Merge commit 'c56224c73981f069756d8d742843721a551151df' into wear-app
+c56224c Merge pull request #6 from ferhatsanli/agent-team-migrate
