@@ -1,0 +1,6 @@
+probe: task-log ComAppAV 0003-wear-main-screen-20261210-1417 60
+time: 2026-12-10 14:31:44 CET
+exit: 0
+---
+ComAppAV-0003-wear-main-screen-20261210-141716.log
+You've hit your 5-hour limit · resets 6:20pm (Europe/Amsterdam)
