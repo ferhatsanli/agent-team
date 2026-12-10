@@ -14,6 +14,8 @@ repo="$(cd "$(dirname "$0")" && pwd)"
 agents_dir="$HOME/.claude/agents"
 label="agent-team.watcher"
 plist="$HOME/Library/LaunchAgents/$label.plist"
+probes_label="agent-team.probes"
+probes_plist="$HOME/Library/LaunchAgents/$probes_label.plist"
 logs="$HOME/Library/Logs/agent-team"
 projects_file="$HOME/.claude/agent-team.projects"
 
@@ -34,8 +36,38 @@ xml() { # escape text for the plist
 
 remove_watcher() {
   launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
-  rm -f "$plist"
+  launchctl bootout "gui/$(id -u)/$probes_label" 2>/dev/null || true
+  rm -f "$plist" "$probes_plist"
   echo "watcher removed"
+}
+
+write_plist() { # write_plist <label> <file> <seconds> <watch.sh argument or "">
+  local arg=""
+  [ -n "$4" ] && arg="<string>$4</string>"
+  cat > "$2" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>$1</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/bash</string><string>$(xml "$repo/bin/watch.sh")</string>$arg</array>
+  <key>StartInterval</key><integer>$3</integer>
+  <key>RunAtLoad</key><true/>
+  <key>ProcessType</key><string>Background</string>
+  <key>LowPriorityIO</key><true/>
+  <key>Nice</key><integer>10</integer>
+  <key>StandardOutPath</key><string>$(xml "$logs/launchd-$1.log")</string>
+  <key>StandardErrorPath</key><string>$(xml "$logs/launchd-$1.log")</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>CLAUDE_BIN</key><string>$(xml "$claude_bin")</string>
+$env_entries  </dict>
+</dict>
+</plist>
+PLIST
+  launchctl bootout "gui/$(id -u)/$1" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$2"
 }
 
 install_watcher() {
@@ -56,31 +88,9 @@ install_watcher() {
     [ -n "$value" ] && env_entries="$env_entries    <key>$name</key><string>$(xml "$value")</string>
 "
   done
-  cat > "$plist" <<PLIST
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>$label</string>
-  <key>ProgramArguments</key>
-  <array><string>/bin/bash</string><string>$(xml "$repo/bin/watch.sh")</string></array>
-  <key>StartInterval</key><integer>120</integer>
-  <key>RunAtLoad</key><true/>
-  <key>ProcessType</key><string>Background</string>
-  <key>LowPriorityIO</key><true/>
-  <key>Nice</key><integer>10</integer>
-  <key>StandardOutPath</key><string>$(xml "$logs/launchd.log")</string>
-  <key>StandardErrorPath</key><string>$(xml "$logs/launchd.log")</string>
-  <key>EnvironmentVariables</key>
-  <dict>
-    <key>CLAUDE_BIN</key><string>$(xml "$claude_bin")</string>
-$env_entries  </dict>
-</dict>
-</plist>
-PLIST
-  launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
-  launchctl bootstrap "gui/$(id -u)" "$plist"
-  echo "watcher installed: every 120 s, logs in $logs"
+  write_plist "$label" "$plist" 120 ""
+  write_plist "$probes_label" "$probes_plist" 60 probes
+  echo "watcher installed: tasks every 120 s, probes every 60 s, logs in $logs"
   command -v terminal-notifier >/dev/null 2>&1 ||
     echo "tip: brew install terminal-notifier (a click on a notification then opens the log)"
 }

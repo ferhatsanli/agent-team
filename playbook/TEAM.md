@@ -8,6 +8,9 @@ tester -> CEO                                 macOS dialog, only for checks on r
 PM   -> CEO                                   short Turkish summary at the end
 ```
 
+The Planner needs command output from the Mac? It asks a probe (`probes/README.md`) instead of
+asking the CEO to copy it.
+
 Subagents cannot talk to each other directly: every handoff goes through the Project Manager (PM).
 The PM passes only what the next role needs (file paths, not the whole story).
 

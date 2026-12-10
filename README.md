@@ -47,4 +47,10 @@ with uncommitted changes waits. Logs: `~/Library/Logs/agent-team/`. In headless 
 commands allowed in the project's `.claude/settings.json` run.
 Remove: `install.sh --remove-watcher`. Tests: `test/watch.test.sh`.
 
+## Probes (command output for the Planner)
+
+A second launchd job (`watch.sh probes`, every 60 s) answers the Planner's requests on the
+`probes` branch with the output of a read-only script from `probes/` on `main`, so the CEO does not
+copy command output by hand. Details and the list: `probes/README.md`.
+
 Watch the team work (optional, read-only): `dashboard/run.sh`, see `dashboard/README.md`.

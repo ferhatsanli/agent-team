@@ -9,6 +9,8 @@
 #   watch.sh pause      no new tasks start until resume (a running task finishes)
 #   watch.sh resume
 #   watch.sh status     paused or not, the running task, the projects
+#   watch.sh probes     answer the Planner's probe requests (launchd, every 60 s; probes/README.md)
+#   watch.sh projects | tasks   print the watched folders / their tasks
 #
 # Files (all outside the repos):
 #   ~/.claude/agent-team.projects    one project folder per line, # for comments
@@ -24,6 +26,7 @@ logs="${AGENT_TEAM_LOGS:-$HOME/Library/Logs/agent-team}"
 claude_bin="${CLAUDE_BIN:-claude}"
 stuck_minutes="${AGENT_TEAM_STUCK_MINUTES:-90}"
 lock="$state/lock"
+repo="$(cd "$(dirname "$0")/.." && pwd)"
 
 mkdir -p "$state/reported" "$logs"
 
@@ -140,6 +143,70 @@ run_task() { # run_task <project> <task file> <branch>
   trap - EXIT
 }
 
+# --- probes: run the read-only scripts in $repo/probes (main only) that the Planner asks for
+probe_arg_ok() { # letters, digits . _ - /, no "..", no leading "-"
+  case "$1" in ''|-*|*..*) return 1 ;; esac
+  case "$1" in *[!A-Za-z0-9._/-]*) return 1 ;; esac
+  return 0
+}
+
+probe_names() {
+  local f
+  for f in "$repo"/probes/*.sh; do
+    f="$(basename "$f" .sh)"; [ "$f" = lib ] || printf '%s ' "$f"
+  done
+}
+
+answer_probes() {
+  local work="$state/probes-repo" url req id res line name ok arg out done_ids=""
+  url="${AGENT_TEAM_PROBES_URL:-$(git -C "$repo" remote get-url origin 2>/dev/null)}"
+  [ -n "$url" ] || return 0
+  if [ ! -d "$work/.git" ]; then
+    git clone -q --single-branch -b probes "$url" "$work" 2>>"$logs/watcher.log" ||
+      { log "probes: no probes branch yet"; rm -rf "$work"; return 0; }
+  fi
+  git -C "$work" pull -q --rebase origin probes 2>>"$logs/watcher.log" || { log "probes: pull failed"; return 0; }
+  mkdir -p "$work/results"
+  for req in "$work"/requests/*.txt; do
+    [ -e "$req" ] || continue
+    id="$(basename "$req" .txt)"
+    res="$work/results/$id.txt"
+    [ -e "$res" ] && continue
+    line="$(head -n 1 "$req" | tr -d '\r')"
+    set -f   # split into words below; no globbing, nothing is evaluated
+    # shellcheck disable=SC2086
+    set -- $line
+    set +f
+    name="${1:-}"; [ $# -gt 0 ] && shift
+    ok=1
+    case "$name" in ''|*[!a-z0-9-]*|lib) ok=0 ;; esac
+    [ "$ok" = 1 ] && [ ! -f "$repo/probes/$name.sh" ] && ok=0
+    [ $# -le 4 ] || ok=0
+    for arg in "$@"; do probe_arg_ok "$arg" || ok=0; done
+    {
+      echo "probe: $line"
+      echo "time: $(date '+%Y-%m-%d %H:%M:%S %Z')"
+      if [ "$ok" = 1 ]; then
+        out="$(bash "$repo/probes/$name.sh" "$@" 2>&1)"; echo "exit: $?"; echo "---"
+        printf '%s\n' "$out" | head -n 400 | cut -c1-300
+      else
+        echo "exit: refused"; echo "---"
+        echo "unknown probe or bad arguments. Probes: $(probe_names)"
+      fi
+    } > "$res"
+    done_ids="$done_ids $id"
+    log "probe answered: $id ($name)"
+  done
+  [ -n "$done_ids" ] || return 0
+  git -C "$work" add results
+  git -C "$work" commit -q -m "probe results:$done_ids" || return 0
+  for _ in 1 2; do
+    git -C "$work" push -q origin probes 2>>"$logs/watcher.log" && return 0
+    git -C "$work" pull -q --rebase origin probes 2>>"$logs/watcher.log"
+  done
+  log "probes: push failed"
+}
+
 one_pass() {
   [ -e "$state/paused" ] && return 0
   if [ -d "$lock" ] && ! lock_alive; then
@@ -177,6 +244,9 @@ EOF
 
 case "${1:-}" in
   "") one_pass ;;
+  probes) answer_probes ;;
+  projects) projects ;;
+  tasks) projects | while IFS= read -r p; do [ -d "$p/.git" ] && tasks "$p" | sed "s|^|$(basename "$p") |"; done ;;
   pause) touch "$state/paused"; log "paused"; echo "Paused. A running task finishes; no new task starts." ;;
   resume) rm -f "$state/paused"; log "resumed"; echo "Resumed." ;;
   status)
@@ -185,5 +255,5 @@ case "${1:-}" in
     echo "projects ($projects_file):"
     projects | sed 's/^/  /'
     ;;
-  *) echo "usage: watch.sh [pause | resume | status]" >&2; exit 2 ;;
+  *) echo "usage: watch.sh [pause | resume | status | probes | projects | tasks]" >&2; exit 2 ;;
 esac

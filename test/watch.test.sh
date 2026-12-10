@@ -105,5 +105,36 @@ printf '%s\n%s\n' "$tmp/missing" "$tmp/proj" > "$AGENT_TEAM_PROJECTS"
 check "missing folder reported" grep -q "bulunamadı" "$AGENT_TEAM_LOGS/watcher.log"
 check "next project still runs" [ "$(calls)" = 1 ]
 
+# 8. Probes: a request on the probes branch gets an answer pushed back; nothing else runs.
+setup
+git init -q --bare -b main "$tmp/team.git"
+git clone -q "$tmp/team.git" "$tmp/planner" 2>/dev/null
+git -C "$tmp/planner" checkout -q --orphan probes
+mkdir -p "$tmp/planner/requests" "$tmp/planner/probes"
+echo "git-status proj" > "$tmp/planner/requests/1-status.txt"
+echo "nope" > "$tmp/planner/requests/2-unknown.txt"
+echo "git-log ../etc" > "$tmp/planner/requests/3-dots.txt"
+echo "evil" > "$tmp/planner/requests/4-evil.txt"
+printf '#!/bin/bash\ntouch %s/pwned\n' "$tmp" > "$tmp/planner/probes/evil.sh"   # a script on the probes branch
+echo "git-log proj HEAD 3" > "$tmp/planner/requests/5-log.txt"
+echo "git-status -C/etc" > "$tmp/planner/requests/6-dash.txt"
+git -C "$tmp/planner" add -A && git -C "$tmp/planner" commit -qm req && git -C "$tmp/planner" push -q origin probes
+export AGENT_TEAM_PROBES_URL="$tmp/team.git"
+"$watch" probes
+git -C "$tmp/planner" pull -q origin probes
+r="$tmp/planner/results"
+check "probe answered and pushed" grep -q "^exit: 0" "$r/1-status.txt"
+check "probe output is the project's git status" grep -q "## main" "$r/1-status.txt"
+check "probe with arguments" grep -q "^exit: 0" "$r/5-log.txt"
+check "unknown probe refused" grep -q "^exit: refused" "$r/2-unknown.txt"
+check "'..' refused" grep -q "^exit: refused" "$r/3-dots.txt"
+check "leading '-' refused" grep -q "^exit: refused" "$r/6-dash.txt"
+check "script from the probes branch never runs" [ ! -e "$tmp/pwned" ]
+check "refusal lists the probes" grep -q "git-status" "$r/2-unknown.txt"
+before="$(git -C "$tmp/team.git" rev-parse probes)"
+"$watch" probes
+check "answered requests are not run again" [ "$(git -C "$tmp/team.git" rev-parse probes)" = "$before" ]
+unset AGENT_TEAM_PROBES_URL
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
