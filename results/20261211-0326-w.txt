@@ -1,0 +1,16 @@
+probe: watcher-log 5
+time: 2026-12-11 03:04:37 CET
+exit: 0
+---
+active
+running: none
+projects (/Users/ferhatsanli/.claude/agent-team.projects):
+  /Users/ferhatsanli/Projects/Android/ComAppAV
+  /Users/ferhatsanli/Projects/agent-team-dev
+  /Users/ferhatsanli/Projects/ComApp/comapp-agent
+---
+2026-12-11 02:59:38 notify: Agent team: ComAppAV: 0004-queue-switch bekliyor: projede commit'lenmemiş değişiklik var, temizleyince başlar.
+2026-12-11 03:00:42 agent-team updated to 73d13c8
+2026-12-11 03:00:49 probe answered: 20261211-0320-w (watcher-log)
+2026-12-11 03:03:11 agent-team updated to 7db1839
+2026-12-11 03:03:30 notify: Agent team: comapp-agent: 0001-queued-power-commands bekliyor: bu klasörde bir kere claude açıp trust onayı ver, sonra kendisi başlar.
