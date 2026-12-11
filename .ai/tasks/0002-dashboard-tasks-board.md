@@ -1,5 +1,6 @@
 # 0002: Dashboard tasks board, log divider, no vanishing during builds
-Status: IN_PROGRESS
+Status: BLOCKED
+Blocked: Code checks green (round 1), but the device test could not run: in watcher mode `dashboard/run.sh` and `ask.sh` were denied. CEO: open Claude Code in ~/Projects/agent-team-dev and say "devam et" (or allow both commands in .claude/settings.json) so the tester can ask the 4 dialog questions.
 Short: Tasks board and log line
 Branch: feat/dashboard-tasks-board
 Plan: none (builds on task 0001, which this branch already contains)
