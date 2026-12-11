@@ -1,0 +1,21 @@
+probe: env-info
+time: 2026-12-11 02:49:18 CET
+exit: 0
+---
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+git                git version 2.50.1 (Apple Git-155)
+claude             2.1.345 (Claude Code)
+node               v25.2.1
+java               openjdk 26.0.2.1 2026-08-18
+brew               Homebrew 7.0.17
+terminal-notifier  not found
+xcodebuild         xcode-select: error: tool 'xcodebuild' requires Xcode, but active developer directory '/Library/Developer/CommandLineTools' is a command line tools instance 
+xcode-select       /Library/Developer/CommandLineTools
+xcodegen           not found
+python3            Python 3.13.1
+firebase           /Users/ferhatsanli/.nvm/versions/node/v25.2.1/lib/node_modules/firebase-tools/lib/logger.js:148
+not found
+gradle             
+agent-team 55a633e Probe env-info: Xcode, xcode-select, xcodegen, python3, firebase, gradle

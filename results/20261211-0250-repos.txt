@@ -1,0 +1,50 @@
+probe: find-repos 3
+time: 2026-12-11 02:49:37 CET
+exit: 0
+---
+Projects/agent-team-dev  feat/dashboard-log-panel...origin/feat/dashboard-log-panel  changed:0  origin:ferhatsanli/agent-team.git
+Projects/agent-team  main...origin/main  changed:0  origin:ferhatsanli/agent-team.git
+Projects/Android/AdhanTimes  main...origin/main  changed:2  origin:ferhatsanli/adhan-time.git
+Projects/Android/AODEventProgress  phase-1-live-update-test...origin/phase-1-live-update-test [behind 2]  changed:6  origin:ferhatsanli/aod-event-progress.git
+Projects/Android/basic-android-kotlin-compose-training-cupcake  starter...origin/starter [ahead 1]  changed:0  origin:google-developer-training/basic-android-kotlin-compose-training-cupcake.git
+Projects/Android/BringItems  main...origin/main  changed:0  origin:ferhatsanli/BringItems.git
+Projects/Android/ComApp  main...origin/main  changed:8  origin:ferhatsanli/comapp-android.git
+Projects/Android/ComAppAV  wear-app...origin/wear-app [ahead 2, behind 1]  changed:4  origin:ferhatsanli/comapp-av.git
+Projects/Android/CompRC  main...origin/main  changed:1  origin:ferhatsanli/comprc.git
+Projects/Android/DailySpendCalculatorV2  main...origin/main  changed:0  origin:ferhatsanli/DailySpendCalculatorV2.git
+Projects/Android/GradeMate  main...origin/main  changed:0  origin:ferhatsanli/gradeMate.git
+Projects/Android/GYMITAV  main...origin/main  changed:10  origin:ferhatsanli/gymitav.git
+Projects/Android/HoroscopeGuide  main...origin/main  changed:0  origin:ferhatsanli/ZodiacGuide.git
+Projects/Android/IA22-KotlinMVVM  master...origin/master  changed:5  origin:atilsamancioglu/IA22-KotlinMVVM.git
+Projects/Android/KotlinCountriesCompose2  main...origin/main [ahead 1]  changed:11  origin:ferhatsanli/KotlinCountriesCompose2.git
+Projects/Android/LayoutInflatorTraining  main...origin/main  changed:0  origin:ferhatsanli/trainingLayoutInflater.git
+Projects/Android/PomoCred  main...origin/main  changed:0  origin:ferhatsanli/PomoCred.git
+Projects/Android/RouteRace  phase-3/routing...origin/phase-3/routing  changed:4  origin:ferhatsanli/RouteRace.git
+Projects/Android/training-mars-photos  HEAD (no branch)  changed:3  origin:google-developer-training/basic-android-kotlin-compose-training-mars-photos.git
+Projects/Android/UdemyProgressTracker  main...origin/main  changed:0  origin:ferhatsanli/UdemyProgressTracker.git
+Projects/Android/UdemyTrainingDSL  main...origin/main [ahead 1]  changed:0  origin:ferhatsanli/UdemyTrainingDSL.git
+Projects/Android/WeightOnOtherPlanets  main...origin/main  changed:0  origin:ferhatsanli/beightonotherplanet.git
+Projects/Android/WhoConnected  main...origin/main  changed:0  origin:ferhatsanli/whoconnectedapp.git
+Projects/Android/WhoConnectedNG  main...origin/main  changed:17  origin:ferhatsanli/WhoConnectedNG.git
+Projects/bin  main...origin/main  changed:0  origin:ferhatsanli/macos-scripts.git
+Projects/Chrome_Extensions/cext-linkedinAssisstant  main...origin/main  changed:0  origin:ferhatsanli/cext-scrape-to-csv.git
+Projects/ComApp/comapp-agent  public-release...origin/public-release  changed:0  origin:ferhatsanli/comapp-agent.git
+Projects/Customization/terminal-matrixfx  main...origin/main  changed:0  origin:ferhatsanli/terminal-matrixfx.git
+Projects/HTML/kotlin-progress-tracker  main...origin/main  changed:0  origin:ferhatsanli/kotlin-learning-tracker
+Projects/Kotlin/CepTelefonu  main...origin/main  changed:0  origin:ferhatsanli/kotlinCellPhone.git
+Projects/Kotlin/Counter  main  changed:0  origin:
+Projects/Kotlin/GetMVToken  No commits yet on main  changed:20  origin:
+Projects/Kotlin/hackerrank-test  main  changed:0  origin:
+Projects/Kotlin/HelloMacOS  main...origin/main  changed:0  origin:ferhatsanli/JetpackPizza.git
+Projects/Kotlin/hiKotlin  main...origin/main  changed:0  origin:ferhatsanli/hiKotlin.git
+Projects/Kotlin/ktor-comprc-server  No commits yet on feature/ktor-api-foundation  changed:39  origin:
+Projects/Kotlin/Sandbox-Maven  main...origin/main  changed:0  origin:ferhatsanli/KotlinSandbox-Maven.git
+Projects/Kotlin/sb-composableWindow  No commits yet on main  changed:15  origin:
+Projects/Kotlin/sb-kotlindocs  No commits yet on main  changed:14  origin:
+Projects/Kotlin/uipathOrcApiTest  No commits yet on main  changed:20  origin:
+Projects/modding/universal-modder  main...origin/main  changed:0  origin:rehan-remade/universal-modder
+Projects/NodeJS/whoconnected-nodejs  main...origin/main  changed:0  origin:ferhatsanli/whoconnected-nodejs.git
+Projects/Prompt Engineering  main...origin/main  changed:1  origin:ferhatsanli/prompts.git
+Projects/Python/Unfollower  main...origin/main  changed:0  origin:ferhatsanli/unfollower.git
+Projects/Python/WhoConnected  main...origin/main  changed:0  origin:ferhatsanli/whoconnected.git
+Projects/web/mantar-katalogu  main...origin/main  changed:0  origin:ferhatsanli/mantarcim.git
