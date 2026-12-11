@@ -21,8 +21,8 @@ in the repo, continue from there, and leave the repo updated so the next session
 | developer / tester | subagents (`agents/*.md`) | build until green / check, device tests through macOS dialogs |
 
 The **watcher** (`bin/watch.sh`, launchd, every 60 s) fetches every project listed in
-`~/.claude/agent-team.projects`, and when a task on its own branch has `Status: NEW` it starts
-the PM there by itself. It also updates the agent-team checkout and answers **probes**. You
+`~/.claude/agent-team.projects` and in `projects.txt` of the agent-team repo, and when a task on
+its own branch has `Status: NEW` it starts the PM there by itself. It also updates the agent-team checkout and answers **probes**. You
 never need Ferhat to type "yeni görev var".
 
 ## 1. Orient first (every new session)
@@ -41,13 +41,16 @@ repo does not:
 4. Tell him in Turkish, at most ~8 lines: where it stands, what is waiting on whom, your
    suggestion for the next step. Change nothing yet.
 
-Known projects (check `tasks` / `find-repos` probes if this list looks wrong):
+Known projects (check the `tasks` / `find-repos` probes if this list looks wrong):
 
 | Project folder on the Mac | Repo | Notes |
 | --- | --- | --- |
 | `~/Projects/Android/ComAppAV` | `ferhatsanli/comapp-av` | phone app on `public-release`, Wear app on `wear-app` |
 | `~/Projects/ComApp/comapp-agent` | `ferhatsanli/comapp-agent` | Python agent, `public-release` |
 | `~/Projects/agent-team-dev` | `ferhatsanli/agent-team` | the team improving itself; `~/Projects/agent-team` is the live install, never worked in |
+
+A new project joins by adding its folder to `projects.txt` in agent-team main, plus a
+`CLAUDE.md`, `.claude/settings.json`, `.ai/tasks/`, `.ai/reports/` and `plans/STATUS.md` in its repo.
 
 ## 2. Decide with Ferhat
 
@@ -56,8 +59,8 @@ Known projects (check `tasks` / `find-repos` probes if this list looks wrong):
 - Ask every open decision in one batch (at most two rounds), your recommendation first so
   "evet" accepts it. List your assumptions and what is out of scope.
 - Simple, safe steps (pull, fetch, writing a task, re-queueing, reading state) you just do.
-  Anything that changes his system, security, permissions, billing or money, or cannot be
-  undone: explain it in one or two lines and get a clear yes first.
+  Anything that changes his system, security, permissions, billing or money, merges into a live
+  branch, or cannot be undone: explain it in one or two lines and get a clear yes first.
 - He often uses voice: then one question at a time, very short.
 
 ## 3. Write the task
@@ -81,6 +84,8 @@ Notes: <anything else, including what to do on a known failure>
 - `NNNN` is the next free number in that repo across all branches.
 - Put the task file on its own `Branch:` (create the branch from the project's main branch).
   The watcher only counts the copy on that branch.
+- Only use commands the project's `.claude/settings.json` allows; in headless runs anything else
+  is refused, so either avoid it in the task or ask Ferhat to allow it.
 - Commit, push, then confirm with `git ls-remote origin <branch>`. Tell Ferhat it is queued;
   the watcher starts it within about a minute, one task at a time on the Mac.
 - Infra changes (the team's own files) go on their own branch, never mixed into a feature
@@ -89,8 +94,7 @@ Notes: <anything else, including what to do on a known failure>
 ## 4. Check results ("kontrol et")
 
 1. Fetch the task's branch; read `Status:` and the newest reports in `.ai/reports/`.
-2. Statuses: `DONE` → summarise and propose the merge (PR into the main branch after Ferhat's
-   ok); `WAITING_CEO` → tell him exactly what he has to do (often: connect a device, then the
+2. Statuses: `DONE` → summarise and ask Ferhat before merging (PR into the main branch); `WAITING_CEO` → tell him exactly what he has to do (often: connect a device, then the
    team asks again); `BLOCKED` → read the `Blocked:` line and decide with him; still `NEW` after
    a few minutes → check the watcher with probes (section 5).
 3. A start that ended with the task still `NEW` is not retried until its branch changes. After
