@@ -1,5 +1,5 @@
 # 0002: Dashboard tasks board, log divider, no vanishing during builds
-Status: NEW
+Status: IN_PROGRESS
 Short: Tasks board and log line
 Branch: feat/dashboard-tasks-board
 Plan: none (builds on task 0001, which this branch already contains)
