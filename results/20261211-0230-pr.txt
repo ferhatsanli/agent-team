@@ -1,0 +1,9 @@
+probe: git-log ComAppAV origin/public-release 5
+time: 2026-12-11 02:28:11 CET
+exit: 0
+---
+c2ca83b 2026-12-10 13:24 Claude plan: macOS widget for the agent (standard WidgetKit look)
+5e9788b 2026-12-05 02:12 Claude Settings becomes a tab where the Console was; the Console slides up from under the bottom bar in Developer Mode (2.20.0)
+8b8524b 2026-12-05 01:43 Claude ADB card: address on top, then two steps, Pair and Connect, changed only by buttons (2.19.0)
+1124f8f 2026-12-04 19:01 Claude Rules test: phone.local is a valid name now; refuse an underscore instead
+b436744 2026-12-04 18:57 Claude ADB card: Custom IP takes a Tailscale MagicDNS name too (2.18.0)

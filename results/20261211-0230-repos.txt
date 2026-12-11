@@ -1,0 +1,5 @@
+probe: find-repos 3
+time: 2026-12-11 02:28:12 CET
+exit: refused
+---
+unknown probe or bad arguments. Probes: adb-devices env-info git-diff-stat git-log git-ls git-status task-log tasks watcher-log 
