@@ -1,0 +1,15 @@
+probe: git-status ComAppAV
+time: 2026-12-11 01:52:57 CET
+exit: 0
+---
+## wear-app...origin/wear-app [ahead 2, behind 1]
+ M tools/strings/__pycache__/adb.cpython-313.pyc
+ M tools/strings/__pycache__/main.cpython-313.pyc
+ M tools/strings/__pycache__/settings.cpython-313.pyc
+?? tools/strings/__pycache__/watch.cpython-313.pyc
+--- last commits
+ed9e0cd Tester report 0003 round 1: BLOCKED (CEO not ready)
+bf86adf Watch main screen: status ring, Ping and Power (task 0003)
+dde36ab Re-queue task 0003 for the watcher (the PM now gets the task's branch)
+ecb969b Re-queue task 0003 for the watcher (first starts failed on an expired headless sign-in)
+874d54e Task 0003: watch main screen (status ring, Ping, Power), plan Phase 2

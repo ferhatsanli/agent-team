@@ -1,0 +1,12 @@
+probe: task-log ComAppAV 0003-wear-main-screen-20261210-1441 60
+time: 2026-12-11 01:52:58 CET
+exit: 0
+---
+ComAppAV-0003-wear-main-screen-20261210-144120.log
+Görev 0003 kodda bitti ama saatte test edilemedi, o yüzden henüz tamam değil.
+
+- **Kod hazır:** Yarım kalan değişiklikler korundu ve tamamlandı. Önceki çalıştırmadan kalan kod derlenmiyordu, bu hatalar düzeltildi. Saat sürümü 1.1.0 (100006) oldu. Build, 22 yeni birim testi ve metin kontrolü başarılı. Commit `bf86adf` olarak sadece yerelde duruyor.
+- **Saat testi yapılmadı:** Watch7 bilgisayara bağlı değildi (adb hiç cihaz bulamadı). Hazır olup olmadığınızı soran pencere de cevapsız kapandı. Bu yüzden 1 ile 5 arasındaki kontroller, ekran kapalıyken görünen halka ve varsayılan bilgisayar seçimi denenmedi.
+- **Bilinen küçük konu:** `tools/strings/__pycache__/` dosyaları git'te takip ediliyor ve her metin derlemesinde değişiyor. Commit'e eklemedim, değişmiş olarak görünmeye devam ediyorlar.
+
+Saati kablosuz hata ayıklama ile bağlayıp kilidini açtığınızda haber verin, cihaz testini yeniden başlatırım. Push için de onayınız gerekiyor: `bf86adf` ve test raporu commit'i `ed9e0cd` henüz push edilmedi.
