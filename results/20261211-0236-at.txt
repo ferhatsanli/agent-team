@@ -1,0 +1,12 @@
+probe: git-status agent-team
+time: 2026-12-11 02:30:25 CET
+exit: 0
+---
+## main...origin/main [behind 2]
+?? .DS_Store
+--- last commits
+063fa16 Watcher waits for a folder Claude Code trusts before starting a task
+3b5753d Watcher resumes a run stopped at the usage limit by itself
+292765c agent-team as a team project; watcher names a usage-limit stop
+eb06ae6 Watcher updates agent-team itself (fast-forward pull of main each pass)
+8257f0e Watcher names the task and its branch in the PM prompt
