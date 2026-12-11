@@ -15,6 +15,17 @@ describe('toSpeech: progress notes pass', () => {
     expect(toSpeech('Build is green.\nMoving on to the tests.')).toBe('Build is green.');
   });
 
+  it('takes the first passing line of a longer text, any number of lines', () => {
+    expect(toSpeech('Done.\nBuild: ok\nTests: ok\nLint: ok')).toBe('Build: ok');
+    expect(toSpeech('`x`\n/etc/hosts\nsk-abcdef123456 here\nOne\nAll checks are green now.\nSecond plain line here.')).toBe('All checks are green now.');
+    expect(toSpeech('All good.\nThe secret is in the vault')).toBe('All good.');
+    expect(toSpeech('Line one is fine.\n'.repeat(12))).toBe('Line one is fine.');
+  });
+
+  it('rejects a longer text when no line passes', () => {
+    expect(toSpeech('Done.\nThe token is here\n`npm test`\nOk')).toBeNull();
+  });
+
   it('truncates long notes at a word boundary', () => {
     const long = 'Looking through the settings screen to understand how the toggles are wired together before changing anything else today';
     const out = toSpeech(long)!;
@@ -53,8 +64,6 @@ describe('toSpeech: technical or sensitive text never passes', () => {
     ['json', '{"type":"tool_use"}'],
     ['markup', '<task-notification> done'],
     ['shell pipe', 'cat things | grep stuff now'],
-    ['long report', 'Done.\nBuild: ok\nTests: ok\nLint: ok'],
-    ['secret on line two', 'All good.\nThe secret is in the vault'],
     ['mostly digits', '12 34 56 78 90 12 34'],
     ['single word', 'Done'],
   ])('%s', (_name, input) => expect(toSpeech(input)).toBeNull());

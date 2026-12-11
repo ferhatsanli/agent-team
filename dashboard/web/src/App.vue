@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue';
 import type { ServerMessage } from '../../src/shared/protocol';
 import { connectDaemon, playReplay, type Feed, type LinkStatus } from './office/feeds';
 import { createFx } from './office/fx';
+import { atBottom, heightFromDrag, loadLogHeight, pushLine, saveLogHeight, toLogLine, type LogLine } from './office/log';
 import { createOffice, type Office } from './office';
 import { OfficeModel } from './office/model';
 import { PRESETS, Simulator, type DemoControls, type Preset } from './office/sim';
@@ -45,6 +46,44 @@ const waitOn = ref(false);
 const stats = reactive({ label: '', teams: 0, agents: 0, rootWaiting: false, idle: true });
 const speed = ref(Number(params.get('speed')) || (replayUrl ? 4 : 1));
 const now = ref(Date.now());
+
+// Log panel (Detail view only). Lines live in memory only, newest last.
+const store = (() => { try { return window.localStorage; } catch { return undefined; } })();
+const logEl = ref<HTMLElement>();
+const logLines = shallowRef<LogLine[]>([]);
+const logHeight = ref(loadLogHeight(store));
+const logBottom = ref(30);
+const detail = ref(false);
+let logFollow = true;
+let logDrag: { id: number; bottom: number } | null = null;
+
+function addLog(msg: Extract<ServerMessage, { kind: 'log' }>): void {
+  logLines.value = pushLine(logLines.value, toLogLine(msg, model));
+  if (logFollow) void nextTick(() => { const el = logEl.value; if (el) el.scrollTop = el.scrollHeight; });
+}
+// Hidden while in Overview: catch up with the newest line when it shows again.
+watch(detail, (on) => { if (on && logFollow) void nextTick(() => { const el = logEl.value; if (el) el.scrollTop = el.scrollHeight; }); });
+function onLogScroll(): void {
+  const el = logEl.value;
+  if (el) logFollow = atBottom(el.scrollTop, el.clientHeight, el.scrollHeight);
+}
+function dragStart(e: PointerEvent): void {
+  const el = logEl.value;
+  if (!el) return;
+  logDrag = { id: e.pointerId, bottom: el.getBoundingClientRect().bottom };
+  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  e.preventDefault();
+}
+function dragMove(e: PointerEvent): void {
+  if (!logDrag || e.pointerId !== logDrag.id) return;
+  logHeight.value = heightFromDrag(logDrag.bottom, e.clientY, innerHeight);
+}
+function dragEnd(e: PointerEvent): void {
+  if (!logDrag || e.pointerId !== logDrag.id) return;
+  logDrag = null;
+  saveLogHeight(store, logHeight.value);
+  if (logFollow) { const el = logEl.value; if (el) el.scrollTop = el.scrollHeight; }
+}
 
 // The session clock advances from the last message's timestamp at the feed's rate,
 // so it reads correctly for live sessions, the simulator and sped-up replays.
@@ -118,6 +157,8 @@ function sync(): void {
   stats.rootWaiting = model.root?.state === 'waiting';
   stats.idle = model.idle;
   fitLabel.value = office?.view.fitLabel() ?? 'Fit';
+  detail.value = office?.view.detail?.() ?? false;
+  if (bottomEl.value) logBottom.value = Math.max(0, innerHeight - bottomEl.value.getBoundingClientRect().top) + 4;
 }
 
 function handle(msg: ServerMessage): void {
@@ -139,6 +180,10 @@ function handle(msg: ServerMessage): void {
       break;
     case 'ended':
       ended.value = true;
+      break;
+    case 'log':
+      // Tag taken now, so a line keeps its role after the agent has left.
+      addLog(msg);
       break;
     default: {
       const ts = msg.kind === 'event' ? msg.event.ts : msg.ts;
@@ -248,6 +293,13 @@ onBeforeUnmount(() => {
         <span class="hint">{{ renderer === 'mega' ? 'Drag to pan · scroll or pinch to zoom · double-click a room' : 'Scroll to explore' }}</span>
       </footer>
     </div>
+
+    <section v-show="detail" class="log" :style="{ height: `${logHeight}vh`, bottom: `${logBottom}px` }" aria-label="Agent log">
+      <div class="log-grip" aria-hidden="true" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
+      <div ref="logEl" class="log-lines" role="log" @scroll="onLogScroll">
+        <div v-for="l in logLines" :key="l.id" class="log-line" :class="{ failed: l.failed }">{{ l.time }}  {{ l.role }}  {{ l.text }}</div>
+      </div>
+    </section>
   </main>
 </template>
 
@@ -291,6 +343,18 @@ onBeforeUnmount(() => {
 .controls button, .controls select { font: inherit; font-size: 14px; color: var(--text); background: #3a3150; border: 0; box-shadow: inset 0 -3px 0 #0005; padding: 5px 9px; cursor: pointer; }
 .controls button:active { transform: translateY(1px); }
 .controls button.on { background: var(--accent); }
+/* Log panel: text only over the art (no box), fading out toward the top. */
+.log { position: absolute; left: 10px; right: 10px; z-index: 15; pointer-events: none; }
+.log-grip { position: absolute; left: 0; right: 0; top: -3px; height: 6px; cursor: ns-resize; touch-action: none; pointer-events: auto; z-index: 1; }
+.log-lines { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: auto;
+  display: flex; flex-direction: column;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 60%, #000 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 60%, #000 100%); }
+.log-lines::-webkit-scrollbar { display: none; }
+.log-line { margin-top: 0; font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #ece8f6; white-space: pre-wrap; overflow-wrap: anywhere;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 1px 0 1px #000, -1px 0 1px #000; }
+.log-line:first-child { margin-top: auto; }
+.log-line.failed { color: var(--bug); }
 .credit { display: flex; justify-content: space-between; gap: 12px; width: 100%; color: var(--muted); font-size: 11px; line-height: 1.3; }
 .hint { text-align: right; flex: none; }
 @media (max-width: 640px) {

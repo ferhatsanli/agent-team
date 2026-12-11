@@ -10,6 +10,7 @@
 // Three tiers, grown from the agent tree (never shrunk within a session):
 //   studio: one room  ·  office: compact building  ·  mega: full building
 import { DIR } from './sprites';
+import { SAY_SECS } from './fx';
 import { createKit, lookFor, YOU_LOOK, ZONE_COLORS, call, wait, emote, textWidth, label, step, ease, insertAfterCurrent, dirOf } from './kit';
 import { TIERS, type Act, type Agent, type OfficeModel, type Tier } from './model';
 import { MAX_DT, startLoop } from './pace';
@@ -939,7 +940,7 @@ export function createMegaView({ stage, imgs, pack, model, host }: MegaEnv): Off
   /** Speech bubble over the agent's head; the next note from the same agent replaces it. */
   function onSay(a: Agent, text: string): void {
     const p = people.get(a.id);
-    if (p && p.visible) host.say(text, screenOf(p), Math.min(9, 3 + text.length * 0.06), a.id);
+    if (p && p.visible) host.say(text, screenOf(p), SAY_SECS, a.id);
   }
 
   // -------------------------------------------------------------------- go

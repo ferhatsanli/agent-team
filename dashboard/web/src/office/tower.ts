@@ -6,6 +6,7 @@ import {
   createKit, blockSeats, deskSeat, lookFor, YOU_LOOK, TONES, ZONE_COLORS, label,
   step, call, wait, walkPath, climbIn, climbOut, seatNow, emote, textWidth, insertAfterCurrent,
 } from './kit';
+import { SAY_SECS } from './fx';
 import { roleTag, type Act, type Agent, type OfficeModel } from './model';
 import { MAX_DT, startLoop } from './pace';
 import type { CountType, Host, Imgs, OfficeView, Person, Seat, Step, TowerFloor } from './types';
@@ -378,7 +379,7 @@ export function createTowerView({ stage, imgs, model, host }: TowerEnv): OfficeV
     const p = people.get(a.id);
     if (!p || !p.visible || !p.floor) return;
     const at = () => { const oy = p.floor?.y ?? 0; return toScreen(p.x, oy + p.y - (p.pose === 'sit' ? p.ch.front.hip + 14 : 44)); };
-    host.say(text, at, Math.min(9, 3 + text.length * 0.06), a.id);
+    host.say(text, at, SAY_SECS, a.id);
   }
 
   // -------------------------------------------------------------------- go
@@ -404,6 +405,7 @@ export function createTowerView({ stage, imgs, model, host }: TowerEnv): OfficeV
     onSpawn, onPromote, onFinish, onState, onEvent, onActivity, onActivityEnd, onSay,
     fit() { overview = !overview; resize(); scroller.scrollTo({ top: 0 }); },
     fitLabel: () => (overview ? 'Detail' : 'Overview'),
+    detail: () => !overview,
     info: () => ({ label: 'Tower', teams: floors.filter((f) => !f.annex && f.mgr?.role === 'manager').length }),
     destroy() {
       destroyed = true;

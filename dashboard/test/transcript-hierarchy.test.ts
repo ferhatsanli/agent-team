@@ -46,7 +46,7 @@ describe('transcript hierarchy', () => {
   });
 
   it('also understands the older Task tool, truncates long descriptions and falls back to a generic name', () => {
-    const sigs = run([use('t1', 'Task', { description: 'x'.repeat(200), subagent_type: 'Plan' }), use('t2', 'Task', {})]);
+    const sigs = run([use('t1', 'Task', { description: 'word '.repeat(40), subagent_type: 'Plan' }), use('t2', 'Task', {})]);
     expect(agents(sigs).map((a) => [a.name.length, a.kind, a.name.length > 0])).toEqual([[60, 'Plan', true], ['Subagent'.length, undefined, true]]);
   });
 

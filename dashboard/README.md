@@ -19,12 +19,24 @@ Ctrl+C stops it. The first run installs the build tools into `dashboard/node_mod
 
 - **Roles.** The root session is tagged `PM` once it runs a `developer` or `tester` subagent
   (otherwise the upstream `BOSS`); those subagents are tagged `DEV` and `TEST` (from `agentType`).
-- **Speech bubbles** (`src/shared/speech.ts`). An agent's own assistant text is shown only if it is
-  a short plain note (at most 3 lines; first line shown, cut to 90 characters). Anything with code,
-  backticks, paths, file names, URLs, e-mail, `=`, commands, errors or stack traces, diffs, key
-  prefixes, long tokens, hashes, or words such as password, token, secret is dropped, never
-  rewritten. User prompts, tool inputs and tool outputs are never read for text. No model calls.
-  Bubbles are live only: not stored, not in snapshots, not in `record` output.
+- **Speech bubbles** (`src/shared/speech.ts`). From an agent's own assistant text, the first line
+  that is a plain note is shown (cut to 90 characters). Lines with code, backticks, paths, file
+  names, URLs, e-mail, `=`, commands, errors or stack traces, diffs, key prefixes, long tokens,
+  hashes, or words such as password, token, secret are skipped, never rewritten. User prompts and
+  tool outputs are never read for text. No model calls. A bubble stays until the same agent's next
+  one or 20 s, fading out over its last 2 s. Bubbles are live only: not stored, not in snapshots,
+  not in `record` output.
+- **Log panel** (Detail view of the tower, bottom, full width). One line per tool call an agent
+  starts: `HH:MM:SS  ROLE  Tool target`, where the target is read from the tool input and nothing
+  else: `Bash` the first line of the command (max 120 chars), `Read`/`Edit`/`Write`/`NotebookEdit`
+  the file path (home folder as `~`), `Grep`/`Glob` the pattern, `Agent`/`Task` the description,
+  `WebFetch` the URL host; other tools only their name. A failed call adds `<tool> failed`
+  (`is_error` only, never the output). Notes that pass the bubble filter are logged too. All of it
+  goes through the secret mask (`src/shared/mask.ts`: key=value secrets, `Authorization`/`Bearer`,
+  known key prefixes, 32+ char token runs) before it leaves the adapter. Live only: not in
+  snapshots, not in `record` output, never written to disk; the browser keeps the last 200 lines
+  in memory. The panel height (12% to 70% of the window, drag its top edge) is kept in
+  `localStorage`. The mega (LimeZu) view has no Detail view and shows no panel.
 - **Local only.** Loopback only, as upstream; in addition the server now refuses requests whose
   `Host` is not `127.0.0.1`/`localhost` (DNS rebinding) and websocket connections from any other
   web page (`Origin` check). `run.sh` turns the OpenTelemetry receivers off.
@@ -34,7 +46,8 @@ Ctrl+C stops it. The first run installs the build tools into `dashboard/node_mod
 
 Data read from `~/.claude/projects/**.jsonl` and `subagents/agent-*.meta.json`: session and agent
 ids, timestamps, tool names, `tool_result.is_error`, stop reasons, the subagent `description` and
-`agentType`, and assistant `text` blocks (through the filter above). Nothing is written there.
+`agentType`, assistant `text` blocks (through the filter above) and, for the log panel only, the
+tool input fields listed above (masked). Nothing is written there.
 
 ---
 

@@ -10,7 +10,8 @@
 // end derives roles from the tree; the daemon only reports parentage.
 //
 // Privacy: only ids, names, tool names, kinds and timestamps. Never prompts,
-// file contents, commands or tool output.
+// file contents or tool output. The live-only 'log' line also carries a short
+// tool target (command line, file path, pattern), always through mask.ts.
 
 /** The four counted event types (unchanged from v1). */
 export type EventType = 'research' | 'code' | 'bug' | 'idle';
@@ -91,6 +92,12 @@ export type ServerMessage =
    * toSpeech (speech.ts). Live only: never part of a snapshot or a recording.
    */
   | { kind: 'say'; agentId: string; text: string; ts: string }
+  /**
+   * A log line: a tool call an agent started ("Bash npm test", "Read ~/x.ts"),
+   * a failed call ("Bash failed", no output) or an agent note that passed
+   * toSpeech. Already secret-masked (mask.ts). Live only, like 'say'.
+   */
+  | { kind: 'log'; agentId: string; text: string; tool?: string; failed?: boolean; ts: string }
   /** A replay reached its end. */
   | { kind: 'ended' };
 

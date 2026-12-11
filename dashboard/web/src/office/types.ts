@@ -119,6 +119,8 @@ export interface OfficeView extends ModelListener {
   /** Frame everything (tower: toggle overview). */
   fit(): void;
   fitLabel(): string;
+  /** True while the close-up Detail view is shown (tower; the mega view has none). */
+  detail?(): boolean;
   /** Short status text pieces for the HUD. */
   info(): { label: string; teams: number };
   destroy(): void;

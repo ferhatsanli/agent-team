@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { parseJson, type Signal } from '../shared/events.js';
 import type { SubagentFile } from '../shared/replay.js';
@@ -201,6 +202,9 @@ const parseTs = (line: string) => {
   return typeof ts === 'string' ? Date.parse(ts) : NaN;
 };
 
+/** Live parsing: speech bubbles and log lines on (both never reach a recording). */
+const LIVE = { speech: true, log: true, home: os.homedir() };
+
 /**
  * Claude Code adapter: follows the most recently modified session transcript,
  * plus the transcripts of its subagents that are still running, and hands
@@ -210,7 +214,7 @@ export class TranscriptSource {
   private tailer: LineTailer | undefined;
   private sessionFile = '';
   private sessionId = '';
-  private parser = new TranscriptParser(undefined, { speech: true });
+  private parser = new TranscriptParser(undefined, LIVE);
   /** Subagent transcripts being tailed, by transcript agentId. */
   private subs = new Map<string, LineTailer>();
   /** Subagents whose meta.json has been read and handed to the parser. */
@@ -326,7 +330,7 @@ export class TranscriptSource {
     this.tailer = new LineTailer(file);
     this.sessionFile = file;
     this.sessionId = path.basename(file, '.jsonl');
-    this.parser = new TranscriptParser(this.sessionId, { speech: true });
+    this.parser = new TranscriptParser(this.sessionId, LIVE);
     this.subs.clear();
     this.retired.clear();
     this.linked.clear();

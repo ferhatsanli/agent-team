@@ -10,8 +10,6 @@
 
 /** Longest bubble, in characters, after truncation (the "…" included). */
 export const MAX_SPEECH = 90;
-/** Text with more lines than this is a report or summary, not a progress note. */
-const MAX_LINES = 3;
 
 /** Each pattern marks text that must not reach a bubble. */
 const REJECT: RegExp[] = [
@@ -47,15 +45,22 @@ export function toSpeech(raw: unknown): string | null {
   if (typeof raw !== 'string') return null;
   // A leading "- " is read as a list bullet and stripped; "+ ", "--- " and "@@" still mark a diff.
   const lines = raw.split(/\r?\n/).map((l) => strip(l.trim()).trim()).filter(Boolean);
-  if (lines.length === 0 || lines.length > MAX_LINES) return null;
-  // Every line is checked, even though only the first is shown, so a short
-  // note cannot carry a secret on its second line.
-  if (lines.some((l) => REJECT.some((re) => re.test(l)))) return null;
-  const text = lines[0].replace(/\s+/g, ' ');
+  // Only one line is ever shown: the first that passes every rule on its own.
+  for (const line of lines) {
+    const text = speakable(line);
+    if (text) return truncate(text);
+  }
+  return null;
+}
+
+/** One line as bubble text, or null if any rule rejects it. */
+function speakable(line: string): string | null {
+  if (REJECT.some((re) => re.test(line))) return null;
+  const text = line.replace(/\s+/g, ' ');
   // Must read as words: at least two of them and mostly letters.
   const letters = (text.match(/\p{L}/gu) ?? []).length;
   if (text.split(' ').length < 2 || letters < text.length * 0.6) return null;
-  return truncate(text);
+  return text;
 }
 
 /** Cut at a word boundary so the result, with its "…", fits MAX_SPEECH. */

@@ -82,7 +82,7 @@ export class Hub {
           if (sig.agent.state === 'working') waiting = false;
         }
       } else if (sig.kind === 'tool' && sig.callId) {
-        // Old speech ('say') is not replayed: bubbles are live only.
+        // Old speech ('say') and log lines are not replayed: both are live only.
         if (sig.op === 'start') pending.set(sig.callId, sig);
         else pending.delete(sig.callId);
         waiting = false;
@@ -106,6 +106,7 @@ export class Hub {
       if (sig.kind === 'event') this.event(s, sig.event);
       else if (sig.kind === 'agent') this.agent(s, sig.agent, sig.ts);
       else if (sig.kind === 'say') this.say(s, sig);
+      else if (sig.kind === 'log') this.log(s, sig);
       else this.tool(s, sig);
     }
     if (signals.some((x) => signalSession(x) === this.current?.id)) this.armIdle();
@@ -184,6 +185,20 @@ export class Hub {
     if (s !== this.current) return;
     const known = sig.agentId === rootAgentId(s.id) || s.model.agents.has(sig.agentId);
     if (known) this.emit({ kind: 'say', agentId: sig.agentId, text: sig.text, ts: sig.ts });
+  }
+
+  /** Log lines travel like speech: live only, never in the model or a snapshot. */
+  private log(s: SessionState, sig: Extract<Signal, { kind: 'log' }>): void {
+    if (s !== this.current) return;
+    if (sig.agentId !== rootAgentId(s.id) && !s.model.agents.has(sig.agentId)) return;
+    this.emit({
+      kind: 'log',
+      agentId: sig.agentId,
+      text: sig.text,
+      ...(sig.tool ? { tool: sig.tool } : {}),
+      ...(sig.failed ? { failed: true } : {}),
+      ts: sig.ts,
+    });
   }
 
   // ---------------------------------------------------------- activities

@@ -22,14 +22,64 @@
 // back to it via agentId. Lines that cannot be linked go to the root agent.
 //
 // Privacy: only tool names, ids, the spawn's short description and subagent
-// type are read. The spawn prompt, tool inputs and outputs never leave here.
+// type are read. The spawn prompt and tool outputs never leave here; tool
+// inputs only as the short, masked log target below.
 // With `speech` on, an assistant's own `text` blocks are also read and passed
 // through toSpeech (speech.ts); only what it accepts leaves as a 'say' signal.
 // User lines (prompts) are never read for text.
+//
+// With `log` on, every tool_use start also leaves as a 'log' signal with a
+// short target taken from its input (see logTarget), a failed tool_result as
+// "<tool> failed" (is_error only, never the output), and every accepted note.
+// Everything from a tool input or a note goes through maskSecrets (mask.ts).
 
 import { classifyTool, parseJson, type Signal, type VisEvent } from './events.js';
+import { maskSecrets } from './mask.js';
 import { rootAgentId, type AgentInfo } from './protocol.js';
 import { toSpeech } from './speech.js';
+
+const MAX_COMMAND = 120;
+
+/** The home folder (or any /Users/<name>, /home/<name>) shown as "~". */
+export function tildePath(p: string, home?: string): string {
+  const h = home?.replace(/\/+$/, '');
+  if (h && (p === h || p.startsWith(h + '/'))) return '~' + p.slice(h.length);
+  return p.replace(/^(?:\/Users|\/home)\/[^/]+(?=\/|$)/, '~');
+}
+
+/**
+ * The short target a log line shows for a tool call, unmasked (the caller
+ * masks). Only these fields of a tool input are ever read.
+ */
+export function logTarget(tool: string, input: Record<string, unknown>, home?: string): string {
+  const s = (v: unknown) => (typeof v === 'string' ? v : '');
+  switch (tool) {
+    case 'Bash': {
+      const first = s(input.command).split(/\r?\n/).find((l) => l.trim()) ?? '';
+      return first.trim().slice(0, MAX_COMMAND);
+    }
+    case 'Read':
+    case 'Edit':
+    case 'Write':
+      return tildePath(s(input.file_path), home);
+    case 'NotebookEdit':
+      return tildePath(s(input.notebook_path) || s(input.file_path), home);
+    case 'Grep':
+    case 'Glob':
+      return s(input.pattern);
+    case 'Agent':
+    case 'Task':
+      return s(input.description).replace(/\s+/g, ' ').trim().slice(0, MAX_COMMAND);
+    case 'WebFetch':
+      try {
+        return new URL(s(input.url)).host;
+      } catch {
+        return '';
+      }
+    default:
+      return '';
+  }
+}
 
 /** What a subagent's meta.json tells us; used when its lines show up before
  *  (or without) the parent's spawn line. */
@@ -54,10 +104,10 @@ interface Block {
   text?: string;
 }
 
-type Open = { kind: 'spawn'; agentId: string } | { kind: 'tool'; agentId: string; tool: string; stops?: string };
+type Open = { kind: 'spawn'; agentId: string; owner: string; tool: string } | { kind: 'tool'; agentId: string; tool: string; stops?: string };
 
 const shorten = (s: unknown, fallback: string) => {
-  const t = typeof s === 'string' ? s.replace(/\s+/g, ' ').trim() : '';
+  const t = typeof s === 'string' ? maskSecrets(s.replace(/\s+/g, ' ').trim()).trim() : '';
   return (t || fallback).slice(0, MAX_NAME);
 };
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
@@ -72,10 +122,16 @@ export class TranscriptParser {
 
   /** Emit 'say' signals for agents' own short progress notes (off for recordings). */
   private readonly speech: boolean;
+  /** Emit 'log' signals (off for recordings). */
+  private readonly log: boolean;
+  /** Home folder, shown as "~" in log paths. */
+  private readonly home?: string;
 
-  constructor(sessionId = 'unknown', opts: { speech?: boolean } = {}) {
+  constructor(sessionId = 'unknown', opts: { speech?: boolean; log?: boolean; home?: string } = {}) {
     this.sessionId = sessionId;
     this.speech = opts.speech ?? false;
+    this.log = opts.log ?? false;
+    this.home = opts.home;
   }
 
   /** Remember a subagent's meta.json so its lines can be attributed even if
@@ -116,18 +172,25 @@ export class TranscriptParser {
       out.push({ kind: 'event', event: { type, sessionId, agentId: owner, ts, harness: 'claude-code', ...extra } });
 
     if (obj.type === 'assistant' && Array.isArray(msg.content)) {
-      if (this.speech) {
+      if (this.speech || this.log) {
         // The last acceptable note in the line; there is usually only one.
         let say: string | null = null;
         for (const b of msg.content as Block[]) if (b?.type === 'text') say = toSpeech(b.text) ?? say;
-        if (say) out.push({ kind: 'say', sessionId, agentId: owner, text: say, ts });
+        if (say) {
+          if (this.speech) out.push({ kind: 'say', sessionId, agentId: owner, text: maskSecrets(say), ts });
+          this.logLine(out, sessionId, owner, ts, say);
+        }
       }
       for (const b of msg.content as Block[]) {
         if (b?.type !== 'tool_use' || typeof b.name !== 'string') continue;
         const input = b.input ?? {};
+        if (this.log) {
+          const target = logTarget(b.name, input, this.home);
+          this.logLine(out, sessionId, owner, ts, target ? `${b.name} ${target}` : b.name, { tool: b.name });
+        }
         if (SPAWN_TOOLS.has(b.name) && b.id) {
           this.upsert({ id: b.id, parentId: owner, name: shorten(input.description, 'Subagent'), kind: str(input.subagent_type), state: 'working', startedAt: ts }, sessionId, ts, out);
-          this.track(b.id, { kind: 'spawn', agentId: b.id });
+          this.track(b.id, { kind: 'spawn', agentId: b.id, owner, tool: b.name });
           continue;
         }
         const type = classifyTool(b.name);
@@ -176,11 +239,24 @@ export class TranscriptParser {
           out.push({ kind: 'tool', sessionId, agentId: open.agentId, tool: open.tool, callId: b.tool_use_id, op: 'end', ok: !failed, ts });
         }
         if (failed) event('bug', { callId: b.tool_use_id, tool: open?.kind === 'tool' ? open.tool : undefined });
+        // Only the fact that it failed: the result's content is never read.
+        if (failed && open && this.log) {
+          const who = open.kind === 'spawn' ? open.owner : open.agentId;
+          this.logLine(out, sessionId, who, ts, `${open.tool} failed`, { tool: open.tool, failed: true });
+        }
       }
       // A user turn with text and no tool results is the human typing.
       if (prompted && owner === root && obj.isMeta !== true) this.wake(sessionId, ts, out);
     }
     return out;
+  }
+
+  /** A masked log line; dropped if nothing is left after masking. */
+  private logLine(out: Signal[], sessionId: string, agentId: string, ts: string, raw: string, extra: { tool?: string; failed?: boolean } = {}): void {
+    if (!this.log) return;
+    const text = maskSecrets(raw).trim();
+    if (!text) return;
+    out.push({ kind: 'log', sessionId, agentId, text, ...extra, ts });
   }
 
   private track(id: string, o: Open): void {

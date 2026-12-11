@@ -36,7 +36,9 @@ export type Signal =
    */
   | { kind: 'tool'; sessionId: string; agentId: string; tool: string; callId?: string; op: 'start' | 'end'; ok?: boolean; durationMs?: number; ts: string }
   /** A short progress note the agent itself wrote, already passed through toSpeech (speech.ts). */
-  | { kind: 'say'; sessionId: string; agentId: string; text: string; ts: string };
+  | { kind: 'say'; sessionId: string; agentId: string; text: string; ts: string }
+  /** A log line (tool call start, failure or note), already masked (mask.ts). Live only. */
+  | { kind: 'log'; sessionId: string; agentId: string; text: string; tool?: string; failed?: boolean; ts: string };
 
 export function signalTs(sig: Signal): string {
   return sig.kind === 'event' ? sig.event.ts : sig.ts;
