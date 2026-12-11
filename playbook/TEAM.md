@@ -8,6 +8,10 @@ tester -> CEO                                 macOS dialog, only for checks on r
 PM   -> CEO                                   short Turkish summary at the end
 ```
 
+After every piece of work (a task queued, a task checked, a decision taken) the Planner updates
+`plans/STATUS.md` in the project's main branch: it is the handover that lets any session, in any
+app, continue where the last one stopped (skill: `skills/agent-team-planner`).
+
 The Planner needs command output from the Mac? It asks a probe (`probes/README.md`) instead of
 asking the CEO to copy it.
 
