@@ -37,7 +37,20 @@ Ctrl+C stops it. The first run installs the build tools into `dashboard/node_mod
   known key prefixes, 32+ char token runs) before it leaves the adapter. Live only: not in
   snapshots, not in `record` output, never written to disk; the browser keeps the last 200 lines
   in memory. The panel height (12% to 70% of the window, drag its top edge) is kept in
-  `localStorage`. The mega (LimeZu) view has no Detail view and shows no panel.
+  `localStorage`. The mega (LimeZu) view has no Detail view and shows no panel. A 1 px light line
+  (white 35%, soft glow, 76% wide, ends fading over 4% of the window width) marks the panel's top
+  edge and moves with it when the panel is resized.
+- **Tasks board** (top right, Overview and Detail, live daemon only). Title `Görevler` (click to
+  collapse; kept in `localStorage`), then `Şimdi` (the running task, IN_PROGRESS), `Bekleyen`
+  (NEW, WAITING_CEO "seni bekliyor", BLOCKED "takıldı") and `Biten` (last 5 DONE). One line per
+  task: `<project folder> NNNN  <summary>`. Every 30 s (60 s if a pass takes over 5 s) the daemon
+  runs `~/.claude/agent-team/bin/watch.sh tasks | projects | status` (override with
+  `AGENT_TEAM_WATCH_SH`) and reads each task file with `git show origin/<branch>:<file>`; it never
+  fetches. From a task file it reads the task title and status only: the summary is the `Short:`
+  line, else the first 5 words of the `# NNNN: <title>` heading (through the secret mask). Nothing
+  else from the file leaves the daemon. No watcher or git: the board says "Görev bilgisi yok".
+- **Long builds.** A tool call still open (started, no result) keeps its session working and on
+  screen however long it runs; a call start read more than 15 minutes late (was 5) is history.
 - **Local only.** Loopback only, as upstream; in addition the server now refuses requests whose
   `Host` is not `127.0.0.1`/`localhost` (DNS rebinding) and websocket connections from any other
   web page (`Origin` check). `run.sh` turns the OpenTelemetry receivers off.

@@ -50,7 +50,8 @@ export function startServer(opts: {
   port: number;
   webDir: string;
   packsDir?: string;
-  snapshot: () => ServerMessage;
+  /** Sent to each client on connect, in order. */
+  snapshot: () => ServerMessage | ServerMessage[];
 }): Promise<Server> {
   const webRoot = path.resolve(opts.webDir);
   const packsRoot = opts.packsDir ? path.resolve(opts.packsDir) : undefined;
@@ -103,7 +104,10 @@ export function startServer(opts: {
     path: '/ws',
     verifyClient: ({ req }: { req: http.IncomingMessage }) => isLocalHost(req.headers.host, port) && isLocalOrigin(req.headers.origin, port),
   });
-  wss.on('connection', (ws) => ws.send(JSON.stringify(opts.snapshot())));
+  wss.on('connection', (ws) => {
+    const first = opts.snapshot();
+    for (const msg of Array.isArray(first) ? first : [first]) ws.send(JSON.stringify(msg));
+  });
 
   const broadcast = (msg: ServerMessage) => {
     const data = JSON.stringify(msg);

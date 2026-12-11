@@ -11,6 +11,7 @@ import { Hub } from './hub.js';
 import { OtelMapper } from '../shared/otel.js';
 import { startOtlpGrpc, startOtlpHttp } from './otlp.js';
 import { startServer } from './server.js';
+import { DEFAULT_WATCH_SH, TaskPoller } from './tasks.js';
 import { discoverWslProjects, findNewestSession, readSubagentFiles, TranscriptSource } from './transcripts.js';
 
 const HELP = `agent-visualiser: watch a coding agent's session as a tiny dev studio
@@ -89,7 +90,7 @@ if (!['auto', 'otel', 'transcripts'].includes(sourceMode)) fail(`Invalid --sourc
 let broadcast: (msg: ServerMessage) => void = () => {};
 const emit = (msg: ServerMessage) => broadcast(msg);
 const stops: (() => unknown)[] = [];
-let snapshot: () => ServerMessage;
+let snapshot: () => ServerMessage | ServerMessage[];
 let afterListen = () => {};
 
 if (values.replay) {
@@ -102,8 +103,13 @@ if (values.replay) {
   console.log(`Replaying ${rec.events.length} events, ${rec.agents.length} subagents from ${values.replay} at ${speed}x`);
 } else {
   const hub = new Hub(emit);
-  snapshot = () => hub.snapshot();
+  snapshot = () => hub.snapshots();
   stops.push(() => hub.stop());
+
+  // The agent team's tasks board: read-only, from the watcher and git.
+  const tasks = new TaskPoller((msg) => hub.setTasks(msg), { watchSh: process.env.AGENT_TEAM_WATCH_SH || DEFAULT_WATCH_SH });
+  tasks.start();
+  stops.push(() => tasks.stop());
 
   if (sourceMode !== 'otel') {
     // Explicit --projects wins; otherwise the Windows/macOS/Linux home plus any running WSL distros.

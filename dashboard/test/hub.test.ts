@@ -115,6 +115,38 @@ describe('Hub', () => {
     ]);
   });
 
+  describe('tasks', () => {
+    const tasks = (summary: string): Extract<ServerMessage, { kind: 'tasks' }> => ({
+      kind: 'tasks',
+      ok: true,
+      tasks: [{ project: 'agent-team-dev', number: '0002', summary, status: 'IN_PROGRESS', running: true, branch: 'feat/x' }],
+    });
+
+    it('connect gets the session snapshot alone until the first tasks snapshot', () => {
+      expect(hub.snapshots()).toEqual([{ kind: 'waiting' }]);
+      hub.setTasks(tasks('Tasks board'));
+      expect(hub.snapshots()).toEqual([{ kind: 'waiting' }, tasks('Tasks board')]);
+      hub.ingest([ev('code')]);
+      expect(hub.snapshots().map((m) => m.kind)).toEqual(['session', 'tasks']);
+    });
+
+    it('sends a tasks snapshot only when it changed', () => {
+      hub.setTasks(tasks('Tasks board'));
+      hub.setTasks(tasks('Tasks board'));
+      hub.setTasks(tasks('Log line'));
+      hub.setTasks({ kind: 'tasks', ok: false, tasks: [] });
+      hub.setTasks({ kind: 'tasks', ok: false, tasks: [] });
+      expect(out).toEqual([tasks('Tasks board'), tasks('Log line'), { kind: 'tasks', ok: false, tasks: [] }]);
+      expect(hub.snapshots()[1]).toEqual({ kind: 'tasks', ok: false, tasks: [] });
+    });
+
+    it('a session switch does not drop the tasks snapshot', () => {
+      hub.setTasks(tasks('Tasks board'));
+      hub.ingest([ev('code', 'a'), ev('code', 'b')]);
+      expect(hub.snapshots()[1]).toEqual(tasks('Tasks board'));
+    });
+  });
+
   describe('agents', () => {
     it('sends agent messages for new subagents and only when something changed', () => {
       hub.ingest([ev('code'), agent('t1', 'a')]);
@@ -236,11 +268,35 @@ describe('Hub', () => {
       expect(kinds().at(-1)).toBe('run:start');
     });
 
-    it('adopt() ignores calls that were abandoned long ago', () => {
-      const old = new Date(Date.now() - 3600_000).toISOString();
+    it('a call still open at the end of adopted history is never stale, however old', () => {
+      const old = new Date(Date.now() - 20 * 60_000).toISOString();
       hub.adopt('a', old, [ev('code', 'a', { ts: old }), tool('Bash', 'c1', 'start', { ts: old })]);
-      vi.advanceTimersByTime(5000);
-      expect(kinds().filter((k) => k.startsWith('run'))).toEqual([]);
+      vi.advanceTimersByTime(0);
+      expect(kinds().at(-1)).toBe('run:start');
+      expect(hub.busy('a')).toBe(true);
+      vi.advanceTimersByTime(60 * 60_000);
+      expect(kinds()).not.toContain('run:end');
+      expect(snap().agents[0].state).toBe('working');
+    });
+
+    it('a long build keeps the session working past the old 10 min cap, until its result', () => {
+      hub.ingest([tool('Bash', 'c1', 'start')]);
+      vi.advanceTimersByTime(25 * 60_000);
+      expect(kinds()).not.toContain('run:end');
+      expect(snap().agents[0].state).toBe('working');
+      hub.ingest([tool('Bash', 'c1', 'end', { ok: true })]);
+      expect(hub.busy('a')).toBe(false);
+      vi.advanceTimersByTime(10_001);
+      expect(snap().agents[0].state).toBe('waiting');
+    });
+
+    it('without an open call, a start read 15+ min late is stale (was 5 min)', () => {
+      const ago = (min: number) => new Date(Date.now() - min * 60_000).toISOString();
+      hub.ingest([ev('code')]);
+      hub.ingest([tool('WebFetch', 'w1', 'start', { ts: ago(10) })]);
+      expect(kinds()).toContain('web:start');
+      hub.ingest([tool('WebFetch', 'w2', 'start', { agentId: 't1', ts: ago(16) })]);
+      expect(out.filter((m) => m.kind === 'activity' && m.agentId === 't1')).toEqual([]);
     });
 
     it('activities of a background session are tracked for its snapshot', () => {

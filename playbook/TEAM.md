@@ -27,6 +27,7 @@ The PM passes only what the next role needs (file paths, not the whole story).
 ```
 # NNNN: <title>
 Status: NEW | IN_PROGRESS | WAITING_CEO | DONE | BLOCKED
+Short: <optional: 3 to 5 words, for the dashboard>
 Branch: <branch>
 Plan: <plan file and step ids, or none>
 Goal: <one sentence, measurable>

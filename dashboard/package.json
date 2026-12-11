@@ -1,6 +1,6 @@
 {
   "name": "agent-visualiser",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Watch a live Claude Code session as a tiny animated dev studio.",
   "license": "MIT",
   "type": "module",

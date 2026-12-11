@@ -72,4 +72,25 @@ describe('multiple projects folders (Windows + WSL)', () => {
     expect(adopted.at(-1)).toBe('busy');
     src.stop();
   });
+
+  it('keeps a quiet session that still has a call open (a long build)', () => {
+    const win = path.join(tmp, 'win'), wsl = path.join(tmp, 'wsl');
+    session(win, 'build', 0);
+    session(wsl, 'other', 10_000);
+    const adopted: string[] = [];
+    const src = new TranscriptSource({ projectsDir: [win, wsl], pollMs: 50 }, {
+      adopt: (id: string) => void adopted.push(id),
+      ingest: () => {},
+      touch: () => {},
+      busy: (id: string) => id === 'build',
+    } as never);
+    src.start();
+    expect(adopted.at(-1)).toBe('build');
+    const old = new Date(Date.now() - 20 * 60_000);
+    fs.utimesSync(path.join(win, 'proj', 'build.jsonl'), old, old);
+    fs.appendFileSync(path.join(wsl, 'proj', 'other.jsonl'), line('other'));
+    (src as unknown as { check(f: boolean): void }).check(true);
+    expect(adopted.at(-1)).toBe('build');
+    src.stop();
+  });
 });

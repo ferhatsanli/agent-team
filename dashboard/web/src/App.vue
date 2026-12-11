@@ -4,6 +4,7 @@ import type { ServerMessage } from '../../src/shared/protocol';
 import { connectDaemon, playReplay, type Feed, type LinkStatus } from './office/feeds';
 import { createFx } from './office/fx';
 import { atBottom, heightFromDrag, loadLogHeight, pushLine, saveLogHeight, toLogLine, type LogLine } from './office/log';
+import { groupTasks, loadCollapsed, saveCollapsed } from './office/tasks';
 import { createOffice, type Office } from './office';
 import { OfficeModel } from './office/model';
 import { PRESETS, Simulator, type DemoControls, type Preset } from './office/sim';
@@ -85,6 +86,24 @@ function dragEnd(e: PointerEvent): void {
   if (logFollow) { const el = logEl.value; if (el) el.scrollTop = el.scrollHeight; }
 }
 
+// Tasks board (live daemon only): what the team works on, waits for, has done.
+const showTasks = !isDemo && !replayUrl;
+const tasksMsg = shallowRef<Extract<ServerMessage, { kind: 'tasks' }>>();
+const tasksCollapsed = ref(loadCollapsed(store));
+const tasksTop = ref(70);
+const board = computed(() => {
+  const b = groupTasks(tasksMsg.value?.tasks ?? []);
+  return [
+    { title: 'Şimdi', lines: b.now },
+    { title: 'Bekleyen', lines: b.waiting },
+    { title: 'Biten', lines: b.done, done: true },
+  ];
+});
+function toggleTasks(): void {
+  tasksCollapsed.value = !tasksCollapsed.value;
+  saveCollapsed(store, tasksCollapsed.value);
+}
+
 // The session clock advances from the last message's timestamp at the feed's rate,
 // so it reads correctly for live sessions, the simulator and sped-up replays.
 const clock = { baseTs: 0, baseLocal: 0, rate: 1 };
@@ -158,7 +177,8 @@ function sync(): void {
   stats.idle = model.idle;
   fitLabel.value = office?.view.fitLabel() ?? 'Fit';
   detail.value = office?.view.detail?.() ?? false;
-  if (bottomEl.value) logBottom.value = Math.max(0, innerHeight - bottomEl.value.getBoundingClientRect().top) + 4;
+  if (hudEl.value) tasksTop.value = Math.round(hudEl.value.getBoundingClientRect().bottom) + 8;
+  if (bottomEl.value) logBottom.value =Math.max(0, innerHeight - bottomEl.value.getBoundingClientRect().top) + 4;
 }
 
 function handle(msg: ServerMessage): void {
@@ -181,6 +201,9 @@ function handle(msg: ServerMessage): void {
     case 'ended':
       ended.value = true;
       break;
+    case 'tasks':
+      tasksMsg.value = msg;
+      return;
     case 'log':
       // Tag taken now, so a line keeps its role after the agent has left.
       addLog(msg);
@@ -294,6 +317,25 @@ onBeforeUnmount(() => {
       </footer>
     </div>
 
+    <section v-if="showTasks" class="tasks" :style="{ top: `${tasksTop}px` }" aria-label="Görevler">
+      <button type="button" class="tasks-title" :aria-expanded="!tasksCollapsed" @click="toggleTasks">Görevler</button>
+      <template v-if="!tasksCollapsed">
+        <div v-if="!tasksMsg?.ok" class="tasks-line dim">Görev bilgisi yok</div>
+        <template v-else>
+          <div v-for="g in board" :key="g.title" class="tasks-group">
+            <div class="tasks-head">{{ g.title }}</div>
+            <div v-if="!g.lines.length" class="tasks-line dim">yok</div>
+            <div v-for="l in g.lines" :key="l.key" class="tasks-line" :class="{ running: l.running, dim: g.done }">
+              <i v-if="l.running" class="tasks-dot" aria-hidden="true"></i>
+              <span class="tasks-label">{{ l.label }}</span>
+              <span class="tasks-sum">{{ l.summary }}</span>
+              <span v-if="l.note" class="tasks-note">{{ l.note }}</span>
+            </div>
+          </div>
+        </template>
+      </template>
+    </section>
+
     <section v-show="detail" class="log" :style="{ height: `${logHeight}vh`, bottom: `${logBottom}px` }" aria-label="Agent log">
       <div class="log-grip" aria-hidden="true" @pointerdown="dragStart" @pointermove="dragMove" @pointerup="dragEnd" @pointercancel="dragEnd"></div>
       <div ref="logEl" class="log-lines" role="log" @scroll="onLogScroll">
@@ -345,6 +387,10 @@ onBeforeUnmount(() => {
 .controls button.on { background: var(--accent); }
 /* Log panel: text only over the art (no box), fading out toward the top. */
 .log { position: absolute; left: 10px; right: 10px; z-index: 15; pointer-events: none; }
+/* A thin light line along the top edge: 76% wide, centered, ends fading over 4% of the window width. */
+.log::before { content: ''; position: absolute; top: 0; left: 12%; width: 76%; height: 1px; pointer-events: none;
+  background: linear-gradient(to right, transparent 0, rgba(255, 255, 255, 0.35) 4vw, rgba(255, 255, 255, 0.35) calc(100% - 4vw), transparent 100%);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.25); }
 .log-grip { position: absolute; left: 0; right: 0; top: -3px; height: 6px; cursor: ns-resize; touch-action: none; pointer-events: auto; z-index: 1; }
 .log-lines { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; pointer-events: auto;
   display: flex; flex-direction: column;
@@ -355,6 +401,21 @@ onBeforeUnmount(() => {
   text-shadow: 0 1px 2px #000, 0 0 3px #000, 1px 0 1px #000, -1px 0 1px #000; }
 .log-line:first-child { margin-top: auto; }
 .log-line.failed { color: var(--bug); }
+/* Tasks board: text over the art like the log panel (no box), top right. */
+.tasks { position: absolute; right: 12px; max-width: 320px; z-index: 12; pointer-events: none; text-align: left;
+  font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #ece8f6;
+  text-shadow: 0 1px 2px #000, 0 0 3px #000, 1px 0 1px #000, -1px 0 1px #000; }
+.tasks-title { display: block; margin-left: auto; padding: 0; border: 0; background: none; font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1.4; color: inherit; text-shadow: inherit; cursor: pointer; pointer-events: auto; }
+.tasks-group { margin-top: 4px; }
+.tasks-head { color: #cfc8e0; font-weight: 600; }
+.tasks-line { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+.tasks-line.dim { opacity: 0.55; }
+.tasks-line.running { color: var(--accent); }
+.tasks-label { flex: none; margin-right: 2ch; }
+.tasks-sum { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tasks-note { flex: none; margin-left: 1ch; font-size: 10px; color: #f3c46b; }
+.tasks-dot { flex: none; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 4px currentColor; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: 0.3; } }
 .credit { display: flex; justify-content: space-between; gap: 12px; width: 100%; color: var(--muted); font-size: 11px; line-height: 1.3; }
 .hint { text-align: right; flex: none; }
 @media (max-width: 640px) {
@@ -364,6 +425,6 @@ onBeforeUnmount(() => {
   .counter b, .timer { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .bump { animation: none; }
+  .bump, .tasks-dot { animation: none; }
 }
 </style>

@@ -231,7 +231,7 @@ export class TranscriptSource {
 
   constructor(
     private readonly opts: TranscriptOptions,
-    private readonly hub: Pick<Hub, 'adopt' | 'ingest' | 'touch'>,
+    private readonly hub: Pick<Hub, 'adopt' | 'ingest' | 'touch'> & Partial<Pick<Hub, 'busy'>>,
   ) {}
 
   /** Every folder currently being watched (for logging). */
@@ -321,6 +321,8 @@ export class TranscriptSource {
     const brandNew = fresh.sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
     if (brandNew) return brandNew.file;
     const current = sessions.find((s) => s.file === this.tailer!.file);
+    // A long build writes nothing for minutes: a session with a call still open is not quiet.
+    if (current && this.hub.busy?.(this.sessionId)) return this.tailer.file;
     if (!current || now - current.mtimeMs > 60_000) return newest?.file;
     return this.tailer.file;
   }

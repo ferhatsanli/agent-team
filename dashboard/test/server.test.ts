@@ -3,6 +3,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { WebSocket } from 'ws';
 import { startServer, type Server } from '../src/daemon/server.js';
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-vis-srv-'));
@@ -67,6 +68,19 @@ describe('static server', () => {
     const r = await get(server.port, '/%2e%2e/secret.txt');
     expect(r.body).not.toContain('outside both roots');
     expect((await get(server.port, '/packs/%E0%A4%A')).status).toBe(400);
+  });
+});
+
+describe('snapshot on connect', () => {
+  it('sends every snapshot message in order (session, then tasks)', async () => {
+    const tasks = { kind: 'tasks' as const, ok: true, tasks: [] };
+    const srv = await startServer({ port: 0, webDir: web, snapshot: () => [{ kind: 'waiting' }, tasks] });
+    const ws = new WebSocket(`ws://127.0.0.1:${srv.port}/ws`);
+    const got: unknown[] = [];
+    await new Promise<void>((resolve) => ws.on('message', (d) => { got.push(JSON.parse(String(d))); if (got.length === 2) resolve(); }));
+    ws.close();
+    await srv.close();
+    expect(got).toEqual([{ kind: 'waiting' }, tasks]);
   });
 });
 

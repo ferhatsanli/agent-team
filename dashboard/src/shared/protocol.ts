@@ -98,8 +98,32 @@ export type ServerMessage =
    * toSpeech. Already secret-masked (mask.ts). Live only, like 'say'.
    */
   | { kind: 'log'; agentId: string; text: string; tool?: string; failed?: boolean; ts: string }
+  /**
+   * The agent team's tasks (from the watcher, `watch.sh tasks`). A full
+   * snapshot each time: sent on connect and whenever it changes. `ok` is false
+   * when the watcher or git could not be read; `tasks` is then empty.
+   */
+  | { kind: 'tasks'; ok: boolean; tasks: TaskInfo[] }
   /** A replay reached its end. */
   | { kind: 'ended' };
+
+/**
+ * One task of the agent team. Only these fields leave the daemon: never the
+ * rest of the task file.
+ */
+export interface TaskInfo {
+  /** Project folder name ("agent-team-dev"). */
+  project: string;
+  /** Task number as written ("0002"). */
+  number: string;
+  /** 3 to 5 words: the task's `Short:` line, else the first 5 words of its title. */
+  summary: string;
+  /** NEW | IN_PROGRESS | WAITING_CEO | BLOCKED | DONE (as in the file). */
+  status: string;
+  /** True for the task the watcher runs right now. */
+  running: boolean;
+  branch: string;
+}
 
 /** Root agent id for a session (by convention equal to the session id). */
 export const rootAgentId = (sessionId: string) => sessionId;

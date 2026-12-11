@@ -28,8 +28,12 @@ interface SessionState {
 
 const MAX_SESSIONS = 50;
 const MAX_SEEN = 5000;
-/** A call opened this long ago and never answered is a dead harness, not work. */
-const STALE_MS = 5 * 60_000;
+/**
+ * A call start read this long after it happened (a backlog of old lines) is
+ * history, not work. A call still open at the end of a session's history is
+ * never stale: it is a long build or test run.
+ */
+export const STALE_MS = 15 * 60_000;
 
 /**
  * Merges signals from every source (Claude Code transcripts, OTLP from any
@@ -43,6 +47,9 @@ export class Hub {
   private current: SessionState | undefined;
   private idleTimer: NodeJS.Timeout | undefined;
   private readonly idleAfterMs: number;
+  /** The last tasks snapshot and its JSON (to send only changes). */
+  private tasks: Extract<ServerMessage, { kind: 'tasks' }> | undefined;
+  private tasksJson = '';
 
   constructor(
     private readonly emit: (msg: ServerMessage) => void,
@@ -53,6 +60,20 @@ export class Hub {
 
   snapshot(): ServerMessage {
     return this.current ? this.current.model.snapshot({ rate: 1, source: 'live' }) : { kind: 'waiting' };
+  }
+
+  /** Everything a client that just connected needs: the session, then the tasks board. */
+  snapshots(): ServerMessage[] {
+    return this.tasks ? [this.snapshot(), this.tasks] : [this.snapshot()];
+  }
+
+  /** A new tasks snapshot from the poller; sent to clients only when it changed. */
+  setTasks(msg: Extract<ServerMessage, { kind: 'tasks' }>): void {
+    const json = JSON.stringify(msg);
+    if (json === this.tasksJson) return;
+    this.tasksJson = json;
+    this.tasks = msg;
+    this.emit(msg);
   }
 
   /**
@@ -90,7 +111,7 @@ export class Hub {
     }
     this.setRoot(s, waiting ? 'waiting' : 'working', new Date().toISOString(), false);
     this.show(s);
-    for (const sig of pending.values()) this.tool(s, sig);
+    for (const sig of pending.values()) this.tool(s, sig, true);
     if (!waiting) this.armIdle();
   }
 
@@ -110,6 +131,11 @@ export class Hub {
       else this.tool(s, sig);
     }
     if (signals.some((x) => signalSession(x) === this.current?.id)) this.armIdle();
+  }
+
+  /** True while the session has a tool call open (started, no result yet). */
+  busy(sessionId: string): boolean {
+    return (this.sessions.get(sessionId)?.tools.size ?? 0) > 0;
   }
 
   /** Any sign of life (a transcript line with no signal, say) postpones idle. */
@@ -203,13 +229,14 @@ export class Hub {
 
   // ---------------------------------------------------------- activities
 
-  private tool(s: SessionState, sig: Extract<Signal, { kind: 'tool' }>): void {
+  /** `stillOpen`: the call is known to be unanswered (end of adopted history), so it is never stale. */
+  private tool(s: SessionState, sig: Extract<Signal, { kind: 'tool' }>, stillOpen = false): void {
     const activity = activityOf(sig.tool);
     if (sig.op === 'start') {
       const key = sig.callId;
       if (!key || !activity) return;
       const stale = Date.now() - Date.parse(sig.ts);
-      if (stale > STALE_MS || !this.firstSight(s, `tool:${key}`)) return;
+      if ((!stillOpen && stale > STALE_MS) || !this.firstSight(s, `tool:${key}`)) return;
       this.setRoot(s, 'working', sig.ts);
       const t: OpenTool = { agentId: sig.agentId, activity, started: false };
       s.tools.set(key, t);
@@ -241,7 +268,10 @@ export class Hub {
     if (s.tools.get(key) !== t) return;
     t.started = true;
     this.startActivity(s, t.agentId, t.activity, new Date().toISOString());
-    t.endTimer = setTimeout(() => this.finishTool(s, key, t, undefined, new Date().toISOString()), t.activity === 'plan' ? PLAN_TIMEOUT_MS : MAX_ACTIVITY_MS);
+    // Plans have no result worth waiting for. Any other call stays open until
+    // its result arrives or its agent finishes: a long build is work, not a
+    // dead harness, so its session never goes stale.
+    if (t.activity === 'plan') t.endTimer = setTimeout(() => this.finishTool(s, key, t, undefined, new Date().toISOString()), PLAN_TIMEOUT_MS);
   }
 
   private finishTool(s: SessionState, key: string, t: OpenTool, ok: boolean | undefined, ts: string): void {
@@ -316,7 +346,8 @@ export class Hub {
     this.idleTimer = setTimeout(() => {
       if (this.current !== s || s.model.root.state !== 'working') return;
       // A command or web call still out means the agent is busy, not waiting.
-      const busy = [...s.model.activities.values()].some((a) => Date.now() - Date.parse(a.since) < MAX_ACTIVITY_MS);
+      // An open call keeps it busy however long it takes.
+      const busy = s.tools.size > 0 || [...s.model.activities.values()].some((a) => Date.now() - Date.parse(a.since) < MAX_ACTIVITY_MS);
       if (busy) return this.armIdle();
       this.setRoot(s, 'waiting', new Date().toISOString());
     }, this.idleAfterMs);
