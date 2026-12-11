@@ -71,6 +71,7 @@ how to check it, what to do on a known failure. Format (from `playbook/TEAM.md`)
 ```
 # NNNN: <title>
 Status: NEW
+Short: <3 to 5 words, for the dashboard tasks board>
 Branch: <branch>
 Plan: <plan file and step ids, or none>
 Goal: <one sentence, measurable>

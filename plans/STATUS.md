@@ -1,9 +1,11 @@
 # Status: agent-team
-Updated: 2026-12-11 03:15 (Europe/Amsterdam)
+Updated: 2026-12-11 03:30 (Europe/Amsterdam)
 
 ## Now
-- Task 0001 (dashboard log panel, longer speech bubbles) IN_PROGRESS on `feat/dashboard-log-panel`,
-  worked in `~/Projects/agent-team-dev`.
+- Task 0001 (dashboard log panel, longer speech bubbles) DONE on `feat/dashboard-log-panel`
+  (tester PASS); merge into main waits for the CEO's ok.
+- Task 0002 (tasks board, log top line, sessions not vanishing during builds) NEW on
+  `feat/dashboard-tasks-board`, built on 0001.
 
 ## Done recently
 - Watcher (`bin/watch.sh`, launchd job "AgentTeam", every 60 s): starts NEW tasks one at a time,
@@ -21,7 +23,7 @@ Updated: 2026-12-11 03:15 (Europe/Amsterdam)
   changes need his yes.
 
 ## Waiting on Ferhat
-- Dashboard 0001 device test (dialogs).
+- Ok to merge 0001 (and later 0002) into main.
 
 ## Next
 - macOS widget for the team (pause and end-of-day buttons), as a task for the team.
