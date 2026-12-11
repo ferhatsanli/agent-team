@@ -2,6 +2,7 @@
 # Makes this agent team available in every project on this Mac:
 #   ~/.claude/agent-team        -> this repo
 #   ~/.claude/agents/<name>.md  -> agents/<name>.md
+#   ~/.claude/skills/<name>     -> skills/<name> (e.g. agent-team-planner)
 # Safe to run again (after a git pull nothing needs re-running; the links follow the repo).
 # Never deletes anything: an existing real file is moved aside to <name>.md.bak-<date>.
 #
@@ -101,10 +102,15 @@ if [ "${1:-}" = "--remove-watcher" ]; then
   exit 0
 fi
 
+mkdir -p "$HOME/.claude"
 link "$repo" "$HOME/.claude/agent-team"
 mkdir -p "$agents_dir"
 for agent in "$repo"/agents/*.md; do
   link "$agent" "$agents_dir/$(basename "$agent")"
+done
+mkdir -p "$HOME/.claude/skills"
+for skill in "$repo"/skills/*/; do
+  [ -f "$skill/SKILL.md" ] && link "${skill%/}" "$HOME/.claude/skills/$(basename "$skill")"
 done
 chmod +x "$repo/bin/ask.sh" "$repo/bin/watch.sh" "$repo/bin/AgentTeam"
 

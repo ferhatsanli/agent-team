@@ -15,6 +15,7 @@
 #
 # Files (all outside the repos):
 #   ~/.claude/agent-team.projects    one project folder per line, # for comments
+#   <repo>/projects.txt              the same, kept in git by the Planner
 #   ~/.claude/agent-team-state/      paused flag, lock, notes about what was already reported
 #   ~/Library/Logs/agent-team/       watcher.log and one log per task run
 # Written for the bash 3.2 that ships with macOS.
@@ -75,16 +76,16 @@ lock_alive() { # true if a task holds the lock and its process still runs
   [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
 }
 
-projects() { # project folders, ~ expanded, comments and blank lines skipped
-  [ -f "$projects_file" ] || return 0
+projects() { # project folders from the CEO's file and from this repo's projects.txt (~ expanded)
   local line
+  cat "$projects_file" "${AGENT_TEAM_REPO_PROJECTS:-$repo/projects.txt}" 2>/dev/null |
   while IFS= read -r line || [ -n "$line" ]; do
     line="${line%%#*}"
     line="$(echo "$line" | sed 's/^[[:space:]]*//; s/[[:space:]]*$//')"
     [ -z "$line" ] && continue
     case "$line" in "~"*) line="$HOME${line#\~}" ;; esac
     echo "$line"
-  done < "$projects_file"
+  done | awk '!seen[$0]++'
 }
 
 field() { # field <name>: first "<name>: value" line of the task on stdin
@@ -324,7 +325,11 @@ case "${1:-}" in
        [ -z "$(git -C "$repo" status --porcelain --untracked-files=no 2>/dev/null)" ] && [ -z "${AGENT_TEAM_NO_UPDATE:-}" ]; then
       before="$(git -C "$repo" rev-parse HEAD)"
       git -C "$repo" pull -q --ff-only origin main 2>>"$logs/watcher.log"
-      [ "$(git -C "$repo" rev-parse HEAD)" != "$before" ] && { log "agent-team updated to $(git -C "$repo" rev-parse --short HEAD)"; exec "$0"; }
+      if [ "$(git -C "$repo" rev-parse HEAD)" != "$before" ]; then
+        log "agent-team updated to $(git -C "$repo" rev-parse --short HEAD)"
+        bash "$repo/install.sh" >/dev/null 2>>"$logs/watcher.log"   # links only (agents, skills)
+        exec "$0"
+      fi
     fi
     answer_probes; one_pass ;;
   probes) answer_probes ;;

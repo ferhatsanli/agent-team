@@ -16,7 +16,7 @@ setup() {
   tmp="$(mktemp -d)"
   export HOME="$tmp/home" AGENT_TEAM_STATE="$tmp/state" AGENT_TEAM_LOGS="$tmp/logs"
   export AGENT_TEAM_PROJECTS="$tmp/projects" CLAUDE_BIN="$tmp/fake-claude" AGENT_TEAM_STUCK_MINUTES=90
-  export AGENT_TEAM_NO_UPDATE=1
+  export AGENT_TEAM_NO_UPDATE=1 AGENT_TEAM_REPO_PROJECTS="$tmp/repo-projects"
   export AGENT_TEAM_PROBES_URL="$tmp/no-team.git"   # no probes unless a test sets one
   export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
   mkdir -p "$HOME"
@@ -205,6 +205,16 @@ watch
 check "untracked file does not block" [ "$(calls)" = 1 ]
 check "PM started on the task branch" grep -q "^$tmp/proj " "$tmp/claude-calls"
 check "task branch checked out for the run" [ "$(git -C "$tmp/proj" log -1 --format=%s feat/x)" = "done" ]
+
+# 15. Projects also come from the repo's projects.txt (kept in git by the Planner), without duplicates.
+setup; add_task feat/x NEW
+: > "$AGENT_TEAM_PROJECTS"
+printf '# comment\n%s\n' "$tmp/proj" > "$AGENT_TEAM_REPO_PROJECTS"
+check "repo list is read" [ "$("$watch_bin" projects)" = "$tmp/proj" ]
+echo "$tmp/proj" > "$AGENT_TEAM_PROJECTS"
+check "no duplicates" [ "$("$watch_bin" projects | wc -l | tr -d ' ')" = 1 ]
+watch
+check "task from a repo-listed project starts" [ "$(calls)" = 1 ]
 
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
