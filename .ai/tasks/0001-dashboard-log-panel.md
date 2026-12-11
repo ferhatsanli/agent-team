@@ -1,5 +1,5 @@
 # 0001: Dashboard log panel and longer speech bubbles
-Status: IN_PROGRESS
+Status: DONE
 Branch: feat/dashboard-log-panel
 Plan: none
 Goal: In the dashboard the CEO sees, live, what each agent did last (a log of tool calls and notes at the bottom of the Detail view), and speech bubbles stay long enough to read.
