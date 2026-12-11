@@ -1,0 +1,22 @@
+probe: watcher-log 12
+time: 2026-12-11 01:51:46 CET
+exit: 0
+---
+active
+running: none
+projects (/Users/ferhatsanli/.claude/agent-team.projects):
+  /Users/ferhatsanli/Projects/Android/ComAppAV
+  /Users/ferhatsanli/Projects/agent-team-dev
+---
+2026-12-10 14:41:20 notify: Agent team: ComAppAV: 0003-wear-main-screen başladı.
+2026-12-10 14:43:35 probe answered: 20261210-1445-wlog (watcher-log)
+2026-12-10 14:44:50 probe answered: 20261210-1447-tlog (task-log)
+2026-12-10 14:46:01 agent-team updated to 063fa16
+2026-12-10 15:03:16 claude exited 0 for ComAppAV 0003-wear-main-screen
+2026-12-10 15:03:17 notify: Agent team: ComAppAV: 0003-wear-main-screen başlamadı, yeniden denemez. Log: /Users/ferhatsanli/Library/Logs/agent-team/ComAppAV-0003-wear-main-screen-20261210-144120.log
+2026-12-10 15:04:09 notify: Agent team: agent-team-dev: 0001-dashboard-log-panel bekliyor: bu klasörde bir kere claude açıp trust onayı ver, sonra kendisi başlar.
+2026-12-11 01:33:38 start: agent-team-dev 0001-dashboard-log-panel (feat/dashboard-log-panel), log /Users/ferhatsanli/Library/Logs/agent-team/agent-team-dev-0001-dashboard-log-panel-20261211-013338.log
+2026-12-11 01:33:38 notify: Agent team: agent-team-dev: 0001-dashboard-log-panel başladı.
+2026-12-11 01:34:31 claude exited 0 for agent-team-dev 0001-dashboard-log-panel
+2026-12-11 01:34:33 notify: Agent team: agent-team-dev: 0001-dashboard-log-panel başlamadı, yeniden denemez. Log: /Users/ferhatsanli/Library/Logs/agent-team/agent-team-dev-0001-dashboard-log-panel-20261211-013338.log
+2026-12-11 01:51:45 probe answered: 20261211-0150-tasks (tasks)
