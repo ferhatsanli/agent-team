@@ -1,4 +1,4 @@
-// Simulator feed: emits protocol v2 messages (session, agent, activity, event)
+// Simulator feed: emits protocol v2 messages (session, agent, activity, event, say, log)
 // for `?demo` and the hosted demo build, so the front end can be exercised
 // with no daemon. It plays a plausible agent team: subagents spawn, work,
 // leave; sub-teams form; agents plan, research, run commands and wait.
@@ -195,8 +195,24 @@ export class Simulator implements Feed, DemoControls {
         } else this.activity(a, kind, 'end');
       });
     }, 3500));
+    // Short progress notes: speech bubbles and log lines, like a live session's.
+    this.timers.push(setInterval(() => {
+      const able = this.alive.filter((a) => this.ready(a));
+      if (able.length) this.note(pick(able), pick(NOTES));
+    }, 6000));
+  }
+  private note(a: SimAgent, text: string): void {
+    const ts = new Date().toISOString();
+    this.send({ kind: 'say', agentId: a.id, text, ts });
+    this.send({ kind: 'log', agentId: a.id, text, ts });
   }
 }
+
+/** Fixed demo notes; plain words only, like what the speech filter lets through. */
+export const NOTES = [
+  'Reading the task now.', 'Running the tests.', 'All checks are green.', 'Fixing the failing case.',
+  'Writing the report.', 'Looking at the settings screen.', 'Handing this to the tester.', 'Done, pushing the branch.',
+];
 
 function info(a: SimAgent): AgentInfo {
   return { id: a.id, parentId: a.parentId, name: a.name, kind: a.kind, state: a.state, startedAt: a.startedAt };

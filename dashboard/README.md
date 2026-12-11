@@ -25,7 +25,8 @@ Ctrl+C stops it. The first run installs the build tools into `dashboard/node_mod
   hashes, or words such as password, token, secret are skipped, never rewritten. User prompts and
   tool outputs are never read for text. No model calls. A bubble stays until the same agent's next
   one or 20 s, fading out over its last 2 s. Bubbles are live only: not stored, not in snapshots,
-  not in `record` output.
+  not in `record` output. The demo (`?demo`) sends a fixed plain note every 6 s, so bubbles and
+  log lines can be checked without a live session. An agent riding the elevator gets no bubble.
 - **Log panel** (Detail view of the tower, bottom, full width). One line per tool call an agent
   starts: `HH:MM:SS  ROLE  Tool target`, where the target is read from the tool input and nothing
   else: `Bash` the first line of the command (max 120 chars), `Read`/`Edit`/`Write`/`NotebookEdit`
