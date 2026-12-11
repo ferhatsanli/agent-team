@@ -28,5 +28,6 @@ On branch `probes`, push `requests/<id>.txt` with one line: `<probe> <args...>`.
 | `task-log <project> [task] [n]` | the end of the newest claude run log of a task |
 | `adb-devices` | connected Android devices |
 | `env-info` | macOS and tool versions |
+| `find-repos [depth]` | git checkouts under ~/Projects: branch, ahead/behind, changed files, origin |
 
 `<project>` is the folder name of a watched project (`ComAppAV`), or `agent-team`.
