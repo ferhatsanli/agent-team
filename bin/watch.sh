@@ -134,7 +134,7 @@ except Exception:
 sys.exit(0 if d.get("projects", {}).get(sys.argv[1], {}).get("hasTrustDialogAccepted") else 1)' "$1"
 }
 
-run_task() { # run_task <project> <task file> <branch> [resume]
+run_task() { # run_task <project> <task file> <branch> [resume]; 1 = this project must wait
   local p="$1" f="$2" branch="$3" mode="${4:-}" name task run_log sha prompt current
   name="$(basename "$p")"
   task="$(basename "$f" .md)"
@@ -144,7 +144,7 @@ run_task() { # run_task <project> <task file> <branch> [resume]
   if ! trusted "$p"; then
     notify_once "untrusted-$name" "Agent team: $name" \
       "$task bekliyor: bu klasörde bir kere claude açıp trust onayı ver, sonra kendisi başlar."
-    return 0
+    return 1   # not started: the next project may go
   fi
   rm -f "$state/reported/untrusted-$name"
   if [ -n "$(git -C "$p" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
@@ -153,7 +153,7 @@ run_task() { # run_task <project> <task file> <branch> [resume]
     if [ "$current" != "$branch" ]; then
       notify_once "dirty-$name-$task" "Agent team: $name" \
         "$task bekliyor: projede commit'lenmemiş değişiklik var, temizleyince başlar."
-      return 0
+      return 1
     fi
     prompt="$prompt. Uncommitted changes in the tree are from an earlier stopped run of this task: keep them and continue from them."
   fi
@@ -282,40 +282,46 @@ one_pass() {
   fi
   lock_alive && return 0
 
-  local p f branch status mode limit found=""
+  local p f branch status mode limit pick found=""
   while IFS= read -r p; do
     if [ ! -d "$p/.git" ]; then
       notify_once "missing-$(echo "$p" | tr '/' '_')" "Agent team" "Proje klasörü bulunamadı: $p"
       continue
     fi
     git -C "$p" fetch --quiet --prune origin 2>>"$logs/watcher.log" || { log "fetch failed: $p"; continue; }
+    pick=""
     while read -r f branch status; do
       case "$status" in
         NEW|IN_PROGRESS)
           limit="$state/reported/limit-$(basename "$p")-$(basename "$f" .md)"
           if [ -e "$limit" ]; then   # stopped at the usage limit: retry when the wait is over
             [ $(( $(date +%s) - $(cat "$limit") )) -ge $(( limit_retry_minutes * 60 )) ] &&
-              [ -z "$found" ] && found="$p|$f|$branch|resume"
+              [ -z "$pick" ] && pick="$p|$f|$branch|resume"
             continue
           fi
           if [ "$status" = IN_PROGRESS ]; then check_stuck "$p" "$f" "$branch"; continue; fi
           # a start that left the task NEW is not retried until the task's branch changes
           [ -e "$state/reported/failed-$(basename "$p")-$(basename "$f" .md)-$(git -C "$p" rev-parse "origin/$branch")" ] && continue
-          [ -z "$found" ] && found="$p|$f|$branch" ;;
+          [ -z "$pick" ] && pick="$p|$f|$branch" ;;
       esac
     done <<EOF
 $(tasks "$p")
 EOF
-    [ -n "$found" ] && break   # projects in list order, oldest task first
+    # one candidate per project, projects in list order, oldest task first
+    [ -n "$pick" ] && found="$found$pick
+"
   done <<EOF
 $(projects)
 EOF
 
-  [ -n "$found" ] || return 0
-  IFS='|' read -r p f branch mode <<EOF
+  # Start the first candidate that can start; a project that must wait (dirty, untrusted)
+  # does not hold up the others.
+  while IFS='|' read -r p f branch mode; do
+    [ -n "$p" ] || continue
+    run_task "$p" "$f" "$branch" "$mode" && break
+  done <<EOF
 $found
 EOF
-  run_task "$p" "$f" "$branch" "$mode"
 }
 
 case "${1:-}" in

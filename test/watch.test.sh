@@ -216,5 +216,13 @@ check "no duplicates" [ "$("$watch_bin" projects | wc -l | tr -d ' ')" = 1 ]
 watch
 check "task from a repo-listed project starts" [ "$(calls)" = 1 ]
 
+# 16. A project that must wait (uncommitted changes) does not hold up the next one.
+setup; add_task feat/x NEW
+git clone -q "$tmp/origin.git" "$tmp/proj2" 2>/dev/null
+printf '%s\n%s\n' "$tmp/proj" "$tmp/proj2" > "$AGENT_TEAM_PROJECTS"
+echo changed >> "$tmp/proj/README.md"
+watch
+check "second project started while the first waits" grep -q "^$tmp/proj2 " "$tmp/claude-calls"
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
