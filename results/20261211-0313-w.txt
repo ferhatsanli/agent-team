@@ -1,0 +1,19 @@
+probe: watcher-log 8
+time: 2026-12-11 03:14:29 CET
+exit: 0
+---
+active
+running: /Users/ferhatsanli/Projects/Android/ComAppAV 0004-queue-switch 
+projects (/Users/ferhatsanli/.claude/agent-team.projects):
+  /Users/ferhatsanli/Projects/Android/ComAppAV
+  /Users/ferhatsanli/Projects/agent-team-dev
+  /Users/ferhatsanli/Projects/ComApp/comapp-agent
+---
+2026-12-11 03:00:42 agent-team updated to 73d13c8
+2026-12-11 03:00:49 probe answered: 20261211-0320-w (watcher-log)
+2026-12-11 03:03:11 agent-team updated to 7db1839
+2026-12-11 03:03:30 notify: Agent team: comapp-agent: 0001-queued-power-commands bekliyor: bu klasörde bir kere claude açıp trust onayı ver, sonra kendisi başlar.
+2026-12-11 03:04:37 probe answered: 20261211-0326-w (watcher-log)
+2026-12-11 03:07:23 start: ComAppAV 0004-queue-switch (feat/queue-switch), log /Users/ferhatsanli/Library/Logs/agent-team/ComAppAV-0004-queue-switch-20261211-030723.log
+2026-12-11 03:07:23 notify: Agent team: ComAppAV: 0004-queue-switch başladı.
+2026-12-11 03:14:29 probe answered: 20261211-0313-t (tasks)
