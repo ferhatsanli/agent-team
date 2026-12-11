@@ -146,7 +146,7 @@ run_task() { # run_task <project> <task file> <branch> [resume]
     return 0
   fi
   rm -f "$state/reported/untrusted-$name"
-  if [ -n "$(git -C "$p" status --porcelain 2>/dev/null)" ]; then
+  if [ -n "$(git -C "$p" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
     # Uncommitted changes on the task's own branch are the work of an earlier stopped run of
     # this task: hand them to the PM. On any other branch they are someone else's: wait.
     if [ "$current" != "$branch" ]; then
@@ -157,6 +157,16 @@ run_task() { # run_task <project> <task file> <branch> [resume]
     prompt="$prompt. Uncommitted changes in the tree are from an earlier stopped run of this task: keep them and continue from them."
   fi
   rm -f "$state/reported/dirty-$name-$task"
+  # Start on the task's branch, up to date: Claude Code reads .claude/settings.json (the allowed
+  # commands) from the checked-out tree once, at start. Only a clean tree, only fast-forward.
+  if [ -z "$(git -C "$p" status --porcelain --untracked-files=no 2>/dev/null)" ]; then
+    if [ "$current" != "$branch" ]; then
+      git -C "$p" checkout -q "$branch" 2>>"$logs/watcher.log" || log "could not switch $name to $branch"
+    fi
+    if [ "$(git -C "$p" rev-parse --abbrev-ref HEAD 2>/dev/null)" = "$branch" ]; then
+      git -C "$p" merge -q --ff-only "origin/$branch" 2>>"$logs/watcher.log" || log "$name $branch: not a fast-forward, left as is"
+    fi
+  fi
 
   mkdir "$lock" 2>/dev/null || return 0   # someone else just took it
   printf '%s\n%s\n' "$p" "$task" > "$lock/task"
@@ -311,7 +321,7 @@ case "${1:-}" in
   "")
     # keep the team up to date with main (only a clean checkout of main, fast-forward only)
     if [ "$(git -C "$repo" rev-parse --abbrev-ref HEAD 2>/dev/null)" = main ] &&
-       [ -z "$(git -C "$repo" status --porcelain 2>/dev/null)" ] && [ -z "${AGENT_TEAM_NO_UPDATE:-}" ]; then
+       [ -z "$(git -C "$repo" status --porcelain --untracked-files=no 2>/dev/null)" ] && [ -z "${AGENT_TEAM_NO_UPDATE:-}" ]; then
       before="$(git -C "$repo" rev-parse HEAD)"
       git -C "$repo" pull -q --ff-only origin main 2>>"$logs/watcher.log"
       [ "$(git -C "$repo" rev-parse HEAD)" != "$before" ] && { log "agent-team updated to $(git -C "$repo" rev-parse --short HEAD)"; exec "$0"; }

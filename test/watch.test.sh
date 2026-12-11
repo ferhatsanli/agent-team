@@ -22,7 +22,8 @@ setup() {
   mkdir -p "$HOME"
   git init -q --bare -b main "$tmp/origin.git"
   git clone -q "$tmp/origin.git" "$tmp/proj" 2>/dev/null
-  git -C "$tmp/proj" commit -q --allow-empty -m init
+  echo readme > "$tmp/proj/README.md"
+  git -C "$tmp/proj" add README.md && git -C "$tmp/proj" commit -q -m init
   git -C "$tmp/proj" push -q origin main
   echo "$tmp/proj   # comment" > "$AGENT_TEAM_PROJECTS"
   # Fake PM: records the call, sets the task DONE on its branch and pushes.
@@ -82,11 +83,11 @@ check "resume starts the task" [ "$(calls)" = 1 ]
 
 # 4. Uncommitted changes in the project: wait and tell once.
 setup; add_task feat/x NEW
-echo x > "$tmp/proj/scratch.txt"
+echo changed >> "$tmp/proj/README.md"   # a tracked change on another branch
 watch; watch
 check "dirty project not started" [ "$(calls)" = 0 ]
 check "dirty told once" [ "$(notes | grep -c "commit'lenmemiş")" = 1 ]
-rm "$tmp/proj/scratch.txt"; watch
+git -C "$tmp/proj" checkout -q README.md; watch
 check "clean again starts it" [ "$(calls)" = 1 ]
 
 # 5. A live lock blocks; a dead one is removed.
@@ -182,7 +183,7 @@ check "no retry before the wait is over" [ "$(calls)" = 2 ]
 # 12. Uncommitted work on the task's own branch is handed to the PM; elsewhere it waits.
 setup; add_task feat/x NEW
 git -C "$tmp/proj" checkout -q feat/x
-echo partial > "$tmp/proj/partial.txt"
+echo partial >> "$tmp/proj/README.md"
 watch
 check "dirty tree on the task branch starts" [ "$(calls)" = 1 ]
 check "PM told to keep the uncommitted work" grep -q "keep them and continue" "$tmp/claude-calls"
@@ -196,6 +197,14 @@ check "untrusted told once" [ "$(notes | grep -c 'trust onayı')" = 1 ]
 printf '{"projects":{"%s":{"hasTrustDialogAccepted":true}}}' "$tmp/proj" > "$HOME/.claude.json"
 watch
 check "trusted folder starts by itself" [ "$(calls)" = 1 ]
+
+# 14. The project starts on the task's branch, fast-forwarded; untracked files never block.
+setup; add_task feat/x NEW
+touch "$tmp/proj/.DS_Store"
+watch
+check "untracked file does not block" [ "$(calls)" = 1 ]
+check "PM started on the task branch" grep -q "^$tmp/proj " "$tmp/claude-calls"
+check "task branch checked out for the run" [ "$(git -C "$tmp/proj" log -1 --format=%s feat/x)" = "done" ]
 
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
