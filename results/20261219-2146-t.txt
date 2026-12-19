@@ -1,0 +1,29 @@
+probe: task-log ComAppAV 0006 25
+time: 2026-12-19 21:41:51 CET
+exit: 0
+---
+ComAppAV-0006-pull-refresh-system-info-20261218-195856.log
+Görev 0006 bitti ve test geçti, ama henüz uzakta değil: bu oturumda `git push` izni yoktu, 5 commit sadece bu Mac'te duruyor.
+
+**Ne değişti (2.20.1, versionCode 55):**
+- Aşağı kaydırınca bağlantı yenileniyor, ardından System Info kartına dokunmakla aynı komut gönderiliyor. Böylece Tailscale düğmesi bilgisayardaki durumu gösteriyor.
+- Başka bir komut sürüyorsa en fazla 8 saniye bekliyor, bitmezse göndermiyor.
+- Şu durumlarda hiçbir şey gönderilmiyor ve hata gösterilmiyor, sadece log'a bir satır yazılıyor:
+  - bağlantı kurulamadı
+  - bilgisayar uykuda
+  - son rapor 3 dakikadan eski
+- Kart dokunuşu eskisi gibi çalışıyor.
+- Build, birim testleri ve string kontrolü geçti. Tester PASS verdi, kodu ben de okudum.
+- Cihaz testi yapılmadı, görev öyle istiyor. Birleştirmeden sonra telefonda kontrol etmeniz gerekiyor; adımlar görev dosyasında yazılı.
+
+**Ufak bir pürüz:** string kontrolü, depoda takip edilen 5 adet `tools/strings/__pycache__/*.pyc` dosyasını yeniden üretti. Bunlar commit'e girmedi, ama geri alma komutu da izin almadı. O yüzden çalışma alanında değişmiş olarak görünüyorlar.
+
+İzin verirseniz şunları çalıştırın:
+
+```
+git push origin fix/pull-refresh-system-info
+git ls-remote origin fix/pull-refresh-system-info
+git restore tools/strings/__pycache__/a_share.cpython-313.pyc tools/strings/__pycache__/account.cpython-313.pyc tools/strings/__pycache__/adb.cpython-313.pyc tools/strings/__pycache__/main.cpython-313.pyc tools/strings/__pycache__/settings.cpython-313.pyc
+```
+
+`git ls-remote` çıktısı `da95ba1` ile başlamalı.
