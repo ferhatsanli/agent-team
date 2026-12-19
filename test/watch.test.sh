@@ -224,5 +224,30 @@ echo changed >> "$tmp/proj/README.md"
 watch
 check "second project started while the first waits" grep -q "^$tmp/proj2 " "$tmp/claude-calls"
 
+# 17. Work the team committed but could not push goes up (task branch only, never when behind).
+setup; add_task feat/x NEW
+# shellcheck disable=SC2016
+printf '#!/bin/bash\necho "$PWD" >> "$AGENT_TEAM_STATE/../claude-calls"\nsed -i.bak "s/^Status: .*/Status: DONE/" .ai/tasks/0001-test.md && rm -f .ai/tasks/0001-test.md.bak\ngit commit -qam "done, not pushed"\n' > "$CLAUDE_BIN"
+watch
+check "unpushed task work pushed after the run" [ "$(git -C "$tmp/origin.git" log -1 --format=%s feat/x)" = "done, not pushed" ]
+check "push logged" grep -q "pushed 1 commit" "$AGENT_TEAM_LOGS/watcher.log"
+git -C "$tmp/proj" commit -q --allow-empty -m "local only"
+git clone -q "$tmp/origin.git" "$tmp/other" 2>/dev/null
+git -C "$tmp/other" checkout -q feat/x && git -C "$tmp/other" commit -q --allow-empty -m "remote moved" && git -C "$tmp/other" push -q origin feat/x
+watch
+check "diverged branch is not pushed" [ "$(git -C "$tmp/origin.git" log -1 --format=%s feat/x)" = "remote moved" ]
+check "diverged branch reported" grep -q "GitHub'daki branch de ilerlemiş" "$AGENT_TEAM_LOGS/watcher.log"
+
+# 18. A STATUS-only commit on a branch without a task (the PM's handover on main) goes up too.
+setup
+git -C "$tmp/proj" checkout -q main
+mkdir -p "$tmp/proj/plans" && echo now > "$tmp/proj/plans/STATUS.md"
+git -C "$tmp/proj" add plans/STATUS.md && git -C "$tmp/proj" commit -qm "STATUS: task 0001 DONE"
+watch
+check "STATUS-only commit pushed" [ "$(git -C "$tmp/origin.git" log -1 --format=%s main)" = "STATUS: task 0001 DONE" ]
+echo x >> "$tmp/proj/README.md"; git -C "$tmp/proj" commit -qam "other change"
+watch
+check "other commits on main are not pushed" [ "$(git -C "$tmp/origin.git" log -1 --format=%s main)" = "STATUS: task 0001 DONE" ]
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

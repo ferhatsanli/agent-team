@@ -53,6 +53,7 @@ the work on GitHub. Never hold pushes until the end.
 2. Set `Status: DONE`, commit, push, check the commit on the remote.
 3. Tell the CEO in at most 5 lines: what works now, the version, what to try on the device, and
    the next open task if one exists. No code details.
+4. Then "Close" below: update the project's `plans/STATUS.md`.
 
 ## Asking the CEO
 
@@ -63,3 +64,19 @@ so "evet" accepts it. Never ask what a command can answer.
 
 Give subagents paths, not pasted content. Do not re-read their full diffs; trust their reports
 unless they conflict. Do not repeat the reports to the CEO line by line.
+
+## Close: the project's STATUS
+
+When the task ends (DONE, BLOCKED or WAITING_CEO), update `plans/STATUS.md` on the project's
+main branch (the default branch on GitHub; the one `CLAUDE.md` names), so any new session can
+continue from it:
+
+1. `git switch <main branch>` and `git pull --ff-only`.
+2. Edit `plans/STATUS.md` (format in `playbook/TEAM.md`): set `Updated:`, put the task with its
+   result in **Now** or **Done recently** (number, 3 to 5 word summary, version, branch), move
+   what needs the CEO to **Waiting on Ferhat**, keep **Next** in order. Short; no secrets.
+3. Commit only that file (`STATUS: task NNNN <status>`), push, then `git switch` back to the
+   task branch.
+4. If the push is refused, leave the commit: the watcher pushes commits that only change
+   `plans/STATUS.md`. Say so in the summary.
+

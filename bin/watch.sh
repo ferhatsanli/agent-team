@@ -186,6 +186,7 @@ run_task() { # run_task <project> <task file> <branch> [resume]; 1 = this projec
     # shellcheck disable=SC2086
     (cd "$p" && AGENT_TEAM_WATCHER=1 $keep_awake nice -n 10 "$claude_bin" -p "$prompt") >> "$run_log" 2>&1
     log "claude exited $? for $name $task"
+    push_task_work "$p"
     git -C "$p" fetch --quiet origin "$branch" 2>/dev/null
     result="$(git -C "$p" show "origin/$branch:$f" 2>/dev/null | field Status | awk '{print $1}')"
     if grep -q "hit your .*limit" "$run_log"; then
@@ -277,6 +278,34 @@ answer_probes() {
   log "probes: push failed"
 }
 
+# push_task_work <project>: commits the team made but could not push (no push permission in a
+# headless run, network trouble) go up here. Only the checked-out branch, only a task branch or
+# commits that only change plans/STATUS.md, only ahead and not behind: never a force push.
+push_task_work() {
+  local p="$1" cur ahead behind name
+  name="$(basename "$p")"
+  cur="$(git -C "$p" rev-parse --abbrev-ref HEAD 2>/dev/null)" || return 0
+  [ -n "$cur" ] && [ "$cur" != HEAD ] || return 0
+  git -C "$p" rev-parse --verify -q "origin/$cur" >/dev/null || return 0
+  ahead="$(git -C "$p" rev-list --count "origin/$cur..$cur" 2>/dev/null)" || return 0
+  # a task branch, or (any branch) commits that only touch plans/STATUS.md (the PM's handover)
+  if ! grep -lqs "^Branch:[[:space:]]*${cur}[[:space:]]*$" "$p"/.ai/tasks/*.md; then
+    [ "$(git -C "$p" diff --name-only "origin/$cur..$cur" 2>/dev/null)" = "plans/STATUS.md" ] || return 0
+  fi
+  behind="$(git -C "$p" rev-list --count "$cur..origin/$cur" 2>/dev/null)" || return 0
+  [ "$ahead" -gt 0 ] || return 0
+  if [ "$behind" -gt 0 ]; then
+    notify_once "diverged-$name-$(echo "$cur" | tr / _)-$(git -C "$p" rev-parse --short "$cur")" "Agent team: $name" \
+      "$cur: Mac'te push'lanmamış $ahead commit var ama GitHub'daki branch de ilerlemiş. Planner'a \"kontrol et\" de."
+    return 0
+  fi
+  if git -C "$p" push -q origin "$cur" 2>>"$logs/watcher.log"; then
+    log "pushed $ahead commit(s) the team left on $name $cur"
+  else
+    log "push failed: $name $cur"
+  fi
+}
+
 one_pass() {
   [ -e "$state/paused" ] && return 0
   if [ -d "$lock" ] && ! lock_alive; then
@@ -292,6 +321,7 @@ one_pass() {
       continue
     fi
     git -C "$p" fetch --quiet --prune origin 2>>"$logs/watcher.log" || { log "fetch failed: $p"; continue; }
+    lock_alive || push_task_work "$p"   # never while a run may still be committing
     pick=""
     while read -r f branch status; do
       case "$status" in

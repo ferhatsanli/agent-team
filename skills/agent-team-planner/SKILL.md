@@ -120,8 +120,9 @@ permissions in the project's `.claude/settings.json` (adding permissions needs h
 
 ## 6. Leave a handover: `plans/STATUS.md`
 
-After every piece of work (a task queued, a task checked, a decision taken), update
-`plans/STATUS.md` in that project's main branch and push it. This is how the next session, in
+The Project Manager updates `plans/STATUS.md` on the project's main branch at the end of every
+task (`MANAGER.md`, "Close"). You update it after every decision or check of your own, and fix
+it whenever it is behind what git shows. This is how the next session, in
 any app, continues where this one stopped, so keep it current rather than long:
 
 ```
