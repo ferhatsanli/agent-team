@@ -1,0 +1,160 @@
+probe: git-status ComAppAV
+time: 2026-12-19 21:39:08 CET
+exit: 0
+---
+## fix/pull-refresh-system-info...origin/fix/pull-refresh-system-info [ahead 5]
+ M tools/strings/__pycache__/a_share.cpython-313.pyc
+ M tools/strings/__pycache__/account.cpython-313.pyc
+ M tools/strings/__pycache__/adb.cpython-313.pyc
+ M tools/strings/__pycache__/main.cpython-313.pyc
+ M tools/strings/__pycache__/settings.cpython-313.pyc
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/results.bin
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/CommandSender.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/CommandStore.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/FirebaseCommandStore.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/FirebaseLink.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/PingProtocol.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult$Failed.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult$NoId.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult$Sent.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/ServerStatus.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/ServerStatusRules.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Outgoing.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply$Cancel.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply$Token.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$WatchRequest.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol.dex
+?? shared/build/.transforms/0af0034ed36e7935536cb9bae084a7c4/transformed/bundleLibRuntimeToDirDebug/desugar_graph.bin
+?? shared/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/AndroidManifest.xml
+?? shared/build/intermediates/aapt_friendly_merged_manifests/debug/processDebugManifest/aapt/output-metadata.json
+?? shared/build/intermediates/aar_main_jar/debug/syncDebugLibJars/classes.jar
+?? shared/build/intermediates/aar_metadata/debug/writeDebugAarMetadata/aar-metadata.properties
+?? shared/build/intermediates/android_res_source_set_path_map/debug/mapDebugSourceSetPaths/file-map.txt
+?? shared/build/intermediates/annotation_processor_list/debug/javaPreCompileDebug/annotationProcessors.json
+?? shared/build/intermediates/annotation_processor_list/debugUnitTest/javaPreCompileDebugUnitTest/annotationProcessors.json
+?? shared/build/intermediates/annotations_typedef_file/debug/extractDebugAnnotations/typedefs.txt
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/META-INF/shared.kotlin_module
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/CommandSender.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/CommandStore.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/FirebaseCommandStore.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/FirebaseLink.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/PingProtocol.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/SendResult$Failed.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/SendResult$NoId.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/SendResult$Sent.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/SendResult.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/ServerStatus.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/ServerStatusRules.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Outgoing.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply$Cancel.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply$Token.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocol$WatchRequest.class
+?? shared/build/intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocol.class
+?? shared/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes/META-INF/shared.kotlin_module
+?? shared/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes/com/ferhatsanli/comapp/shared/CommandSenderTest$FakeStore.class
+?? shared/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes/com/ferhatsanli/comapp/shared/CommandSenderTest.class
+?? shared/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes/com/ferhatsanli/comapp/shared/PingProtocolTest.class
+?? shared/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes/com/ferhatsanli/comapp/shared/ServerStatusTest.class
+?? shared/build/intermediates/built_in_kotlinc/debugUnitTest/compileDebugUnitTestKotlin/classes/com/ferhatsanli/comapp/shared/WatchSignInProtocolTest.class
+?? shared/build/intermediates/compile_and_runtime_r_class_jar/debugUnitTest/generateDebugUnitTestStubRFile/R.jar
+?? shared/build/intermediates/compile_library_classes_jar/debug/bundleLibCompileToJarDebug/classes.jar
+?? shared/build/intermediates/compile_r_class_jar/debug/generateDebugRFile/R.jar
+?? shared/build/intermediates/compile_symbol_list/debug/generateDebugRFile/R.txt
+?? shared/build/intermediates/incremental/debug/packageDebugResources/compile-file-map.properties
+?? shared/build/intermediates/incremental/debug/packageDebugResources/merger.xml
+?? shared/build/intermediates/incremental/mergeDebugAssets/merger.xml
+?? shared/build/intermediates/incremental/mergeDebugJniLibFolders/merger.xml
+?? shared/build/intermediates/java_res/debugUnitTest/extractDebugUnitTestJavaRes/out/META-INF/shared.kotlin_module
+?? shared/build/intermediates/java_res_compressed_jar/debug/compressDebugJavaRes/java_res.jar
+?? shared/build/intermediates/java_res_compressed_jar/debugUnitTest/compressDebugUnitTestJavaRes/java_res.jar
+?? shared/build/intermediates/local_only_symbol_list/debug/parseDebugLocalResources/R-def.txt
+?? shared/build/intermediates/manifest_merge_blame_file/debug/processDebugManifest/manifest-merger-blame-debug-report.txt
+?? shared/build/intermediates/merged_java_res/debug/mergeDebugJavaResource/feature-shared.jar
+?? shared/build/intermediates/merged_manifest/debug/processDebugManifest/AndroidManifest.xml
+?? shared/build/intermediates/navigation_json/debug/extractDeepLinksDebug/navigation.json
+?? shared/build/intermediates/nested_resources_validation_report/debug/generateDebugResources/nestedResourcesValidationReport.txt
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/META-INF/shared.kotlin_module
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/CommandSender.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/CommandStore.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/FirebaseCommandStore.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/FirebaseLink.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/PingProtocol.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult$Failed.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult$NoId.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult$Sent.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/SendResult.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/ServerStatus.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/ServerStatusRules.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Outgoing.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply$Cancel.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply$Token.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$Reply.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol$WatchRequest.class
+?? shared/build/intermediates/runtime_library_classes_dir/debug/bundleLibRuntimeToDirDebug/com/ferhatsanli/comapp/shared/WatchSignInProtocol.class
+?? shared/build/intermediates/runtime_library_classes_jar/debug/bundleLibRuntimeToJarDebug/classes.jar
+?? shared/build/intermediates/supported_locale_list/debug/extractDebugSupportedLocales/supported_locales.txt
+?? shared/build/intermediates/symbol_list_with_package_name/debug/generateDebugRFile/package-aware-r.txt
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/outputs-generated-for-plugins.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/outputs-generated-for-plugins.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/outputs-generated-for-plugins.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/outputs-generated-for-plugins.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/outputs-generated-for-plugins.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/outputs-generated-for-plugins.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/sources-referenced-by-plugins.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/sources-referenced-by-plugins.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/sources-referenced-by-plugins.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/sources-referenced-by-plugins.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/sources-referenced-by-plugins.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/compilerPluginFiles/sources-referenced-by-plugins.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/inputs/source-to-output.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-attributes.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/class-fq-name-to-source.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab_i
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/constants.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/internal-name-to-source.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.keystream.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab.values.at
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/proto.tab_i.len
+?? shared/build/kotlin/compileDebugKotlin/cacheable/caches-jvm/jvm/kotlin/source-to-classes.tab
+--- last commits
+da95ba1 Task 0006: DONE (tester PASS round 1)
+967cb59 Task 0006: tester report round 1 (PASS)
+b65d90d Task 0006: developer report round 1
+c62f728 Pull to refresh also refreshes System Info (2.20.1)
+68586a3 Task 0006: IN_PROGRESS
