@@ -249,5 +249,13 @@ echo x >> "$tmp/proj/README.md"; git -C "$tmp/proj" commit -qam "other change"
 watch
 check "other commits on main are not pushed" [ "$(git -C "$tmp/origin.git" log -1 --format=%s main)" = "STATUS: task 0001 DONE" ]
 
+# 19. Unpushed work on a task branch that is not checked out goes up too.
+setup; add_task feat/x NEW
+git -C "$tmp/proj" checkout -q feat/x
+git -C "$tmp/proj" commit -q --allow-empty -m "work left behind"
+git -C "$tmp/proj" checkout -q main
+watch
+check "task branch not checked out is pushed" [ "$(git -C "$tmp/origin.git" log -1 --format=%s feat/x)" = "work left behind" ]
+
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi

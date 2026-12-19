@@ -279,31 +279,43 @@ answer_probes() {
 }
 
 # push_task_work <project>: commits the team made but could not push (no push permission in a
-# headless run, network trouble) go up here. Only the checked-out branch, only a task branch or
-# commits that only change plans/STATUS.md, only ahead and not behind: never a force push.
-push_task_work() {
-  local p="$1" cur ahead behind name
+# headless run, network trouble) go up here, fast-forward only, never forced:
+#   - every local task branch (a task file on it names the branch itself)
+#   - the checked-out branch when its unpushed commits only change plans/STATUS.md
+# A branch that is ahead and behind (diverged) is reported, not pushed.
+push_branch() { # push_branch <project> <branch>
+  local p="$1" b="$2" ahead behind name
   name="$(basename "$p")"
-  cur="$(git -C "$p" rev-parse --abbrev-ref HEAD 2>/dev/null)" || return 0
-  [ -n "$cur" ] && [ "$cur" != HEAD ] || return 0
-  git -C "$p" rev-parse --verify -q "origin/$cur" >/dev/null || return 0
-  ahead="$(git -C "$p" rev-list --count "origin/$cur..$cur" 2>/dev/null)" || return 0
-  # a task branch, or (any branch) commits that only touch plans/STATUS.md (the PM's handover)
-  if ! grep -lqs "^Branch:[[:space:]]*${cur}[[:space:]]*$" "$p"/.ai/tasks/*.md; then
-    [ "$(git -C "$p" diff --name-only "origin/$cur..$cur" 2>/dev/null)" = "plans/STATUS.md" ] || return 0
-  fi
-  behind="$(git -C "$p" rev-list --count "$cur..origin/$cur" 2>/dev/null)" || return 0
+  git -C "$p" rev-parse --verify -q "origin/$b" >/dev/null || return 0
+  ahead="$(git -C "$p" rev-list --count "origin/$b..$b" 2>/dev/null)" || return 0
+  behind="$(git -C "$p" rev-list --count "$b..origin/$b" 2>/dev/null)" || return 0
   [ "$ahead" -gt 0 ] || return 0
   if [ "$behind" -gt 0 ]; then
-    notify_once "diverged-$name-$(echo "$cur" | tr / _)-$(git -C "$p" rev-parse --short "$cur")" "Agent team: $name" \
-      "$cur: Mac'te push'lanmamış $ahead commit var ama GitHub'daki branch de ilerlemiş. Planner'a \"kontrol et\" de."
+    notify_once "diverged-$name-$(echo "$b" | tr / _)-$(git -C "$p" rev-parse --short "$b")" "Agent team: $name" \
+      "$b: Mac'te push'lanmamış $ahead commit var ama GitHub'daki branch de ilerlemiş. Planner'a \"kontrol et\" de."
     return 0
   fi
-  if git -C "$p" push -q origin "$cur" 2>>"$logs/watcher.log"; then
-    log "pushed $ahead commit(s) the team left on $name $cur"
+  if git -C "$p" push -q origin "$b" 2>>"$logs/watcher.log"; then
+    log "pushed $ahead commit(s) the team left on $name $b"
   else
-    log "push failed: $name $cur"
+    log "push failed: $name $b"
   fi
+}
+
+push_task_work() {
+  local p="$1" b f cur
+  git -C "$p" for-each-ref --format='%(refname:short)' refs/heads | while IFS= read -r b; do
+    for f in $(git -C "$p" ls-tree --name-only "$b" .ai/tasks/ 2>/dev/null | grep '\.md$'); do
+      if [ "$(git -C "$p" show "$b:$f" 2>/dev/null | field Branch)" = "$b" ]; then
+        push_branch "$p" "$b"; break
+      fi
+    done
+  done
+  cur="$(git -C "$p" rev-parse --abbrev-ref HEAD 2>/dev/null)" || return 0
+  git -C "$p" rev-parse --verify -q "origin/$cur" >/dev/null || return 0
+  [ "$(git -C "$p" diff --name-only "origin/$cur..$cur" 2>/dev/null)" = "plans/STATUS.md" ] &&
+    push_branch "$p" "$cur"
+  return 0
 }
 
 one_pass() {
