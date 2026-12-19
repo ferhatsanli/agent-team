@@ -1,0 +1,14 @@
+probe: tasks
+time: 2026-12-19 21:45:53 CET
+exit: 1
+---
+ComAppAV .ai/tasks/0001-wear-phase-0-1.md wear-app DONE
+ComAppAV .ai/tasks/0002-wear-signin-and-shared.md wear-app DONE
+ComAppAV .ai/tasks/0003-wear-main-screen.md wear-app NEW
+ComAppAV .ai/tasks/0004-queue-switch.md feat/queue-switch NEW
+ComAppAV .ai/tasks/0005-rules-auto-deploy.md ci/rules-deploy NEW
+ComAppAV .ai/tasks/0006-pull-refresh-system-info.md fix/pull-refresh-system-info NEW
+agent-team-dev .ai/tasks/0001-dashboard-log-panel.md feat/dashboard-log-panel DONE
+agent-team-dev .ai/tasks/0002-dashboard-tasks-board.md feat/dashboard-tasks-board BLOCKED
+comapp-agent .ai/tasks/0001-queued-power-commands.md feat/queued-commands NEW
+comapp-agent .ai/tasks/0002-tailscale-macos-cli.md fix/tailscale-macos-cli DONE

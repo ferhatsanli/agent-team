@@ -1,0 +1,8 @@
+probe: git-log ComAppAV ci/rules-deploy 4
+time: 2026-12-19 21:45:52 CET
+exit: 0
+---
+bb97e1e 2026-12-11 06:57 Ferhat Sanli Task 0005: tester report (PASS)
+12bbe76 2026-12-11 06:56 Ferhat Sanli Task 0005: deploy Firebase rules from public-release by GitHub Actions
+72057db 2026-12-11 02:58 Claude Task 0005: no gh needed; the Planner opens the PR
+ba0070b 2026-12-11 02:58 Claude Task 0005: Firebase rules deploy by GitHub Actions

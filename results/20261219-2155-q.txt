@@ -1,0 +1,10 @@
+probe: git-log ComAppAV feat/queue-switch 6
+time: 2026-12-19 21:45:50 CET
+exit: 0
+---
+7be0adb 2026-12-11 06:52 Ferhat Sanli Task 0004: waiting for the CEO (device test)
+cea2a57 2026-12-11 06:52 Ferhat Sanli Task 0004: tester report round 1
+128f28a 2026-12-11 06:50 Ferhat Sanli Queue switch: send commands to a sleeping computer (2.21.0)
+c7eafd3 2026-12-11 02:58 Claude Task 0004: queue switch (phone app and rules)
+ec18b5c 2026-12-11 02:57 Claude plans/STATUS.md: Planner handover for the agent team
+c2ca83b 2026-12-10 13:24 Claude plan: macOS widget for the agent (standard WidgetKit look)
