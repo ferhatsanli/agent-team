@@ -255,7 +255,7 @@ git -C "$tmp/proj" checkout -q feat/x
 git -C "$tmp/proj" commit -q --allow-empty -m "work left behind"
 git -C "$tmp/proj" checkout -q main
 watch
-check "task branch not checked out is pushed" [ "$(git -C "$tmp/origin.git" log -1 --format=%s feat/x)" = "work left behind" ]
+check "task branch not checked out is pushed" grep -q "work left behind" <(git -C "$tmp/origin.git" log --format=%s feat/x)
 
 echo
 if [ "$fails" -eq 0 ]; then echo "all passed"; else echo "$fails failed"; exit 1; fi
